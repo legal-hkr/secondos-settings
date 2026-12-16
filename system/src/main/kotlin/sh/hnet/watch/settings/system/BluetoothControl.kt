@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.content.Intent
+import java.util.UUID
 
 /** What a device is, for its icon (SPEC §3.2.7): from its Bluetooth class. */
 enum class BluetoothKind { HEADPHONES, HEART_RATE, SPEAKER, WATCH, PHONE, OTHER }
@@ -28,6 +29,9 @@ class BluetoothControl(private val context: Context) {
     private var a2dp: BluetoothA2dp? = null
     private var headset: BluetoothHeadset? = null
 
+    /** Called (main thread) when a profile proxy comes or goes: connection states read before were incomplete. */
+    var onProfilesChanged: (() -> Unit)? = null
+
     init {
         val listener = object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
@@ -35,6 +39,7 @@ class BluetoothControl(private val context: Context) {
                     BluetoothProfile.A2DP -> a2dp = proxy as BluetoothA2dp
                     BluetoothProfile.HEADSET -> headset = proxy as BluetoothHeadset
                 }
+                onProfilesChanged?.invoke()
             }
 
             override fun onServiceDisconnected(profile: Int) {
@@ -42,6 +47,7 @@ class BluetoothControl(private val context: Context) {
                     BluetoothProfile.A2DP -> a2dp = null
                     BluetoothProfile.HEADSET -> headset = null
                 }
+                onProfilesChanged?.invoke()
             }
         }
         adapter?.getProfileProxy(context, listener, BluetoothProfile.A2DP)
@@ -76,8 +82,24 @@ class BluetoothControl(private val context: Context) {
 
     fun isBonded(address: String): Boolean = device(address)?.bondState == BluetoothDevice.BOND_BONDED
 
-    /** Connected over any profile (system API). */
-    fun isConnected(address: String): Boolean = device(address)?.isConnected == true
+    /**
+     * Connected for audio (A2DP or headset), what "Połączenie" switches – as AOSP's Settings count a device connected by its profiles, not by the link: a phone opens a link of its own for a moment (review, 16 Dec 2026), and a link outlives its profiles by seconds.
+     */
+    fun isConnected(address: String): Boolean {
+        val device = device(address) ?: return false
+        return listOfNotNull(a2dp?.getConnectionState(device), headset?.getConnectionState(device)).any { it == BluetoothProfile.STATE_CONNECTED }
+    }
+
+    /** An audio profile connecting (true) or disconnecting (false) the device; null when none is. */
+    fun connectionChangingTo(address: String): Boolean? {
+        val device = device(address) ?: return null
+        val states = listOfNotNull(a2dp?.getConnectionState(device), headset?.getConnectionState(device))
+        return when {
+            BluetoothProfile.STATE_CONNECTING in states -> true
+            BluetoothProfile.STATE_DISCONNECTING in states -> false
+            else -> null
+        }
+    }
 
     /** The battery a connected device reports, 0–100, or null (hidden API on Android 11). */
     fun battery(address: String): Int? = device(address)?.batteryLevel?.takeIf { it in 0..100 }
@@ -87,12 +109,17 @@ class BluetoothControl(private val context: Context) {
         device(address)?.setAlias(alias)
     }
 
-    /** Connects or disconnects a device's audio profiles: Android 11 connects a profile that becomes allowed and disconnects one that becomes forbidden (`A2dpService.setConnectionPolicy`). */
-    fun setConnected(address: String, on: Boolean) {
-        val device = device(address) ?: return
+    /**
+     * Connects or disconnects a device's audio profiles: Android 11 connects a profile that becomes allowed and disconnects one that becomes forbidden (`A2dpService.setConnectionPolicy`). False when nothing can happen: no audio profile on the device to connect (a phone offers only the gateway's side; Android refuses at once with "Remote does not have A2DP Sink UUID", owner's test, 16 Dec 2026), or none connected to disconnect.
+     */
+    fun setConnected(address: String, on: Boolean): Boolean {
+        val device = device(address) ?: return false
+        if (on && device.uuids?.none { it.uuid in AUDIO_SINKS } == true) return false
         val policy = if (on) BluetoothProfile.CONNECTION_POLICY_ALLOWED else BluetoothProfile.CONNECTION_POLICY_FORBIDDEN
-        a2dp?.takeIf { device in it.connectedDevices || on }?.setConnectionPolicy(device, policy)
-        headset?.takeIf { device in it.connectedDevices || on }?.setConnectionPolicy(device, policy)
+        var acted = false
+        a2dp?.takeIf { on || it.getConnectionState(device) != BluetoothProfile.STATE_DISCONNECTED }?.let { acted = it.setConnectionPolicy(device, policy) || acted }
+        headset?.takeIf { on || it.getConnectionState(device) != BluetoothProfile.STATE_DISCONNECTED }?.let { acted = it.setConnectionPolicy(device, policy) || acted }
+        return acted
     }
 
     /** The device's bond is being made. */
@@ -174,6 +201,9 @@ class BluetoothControl(private val context: Context) {
 
         /** The new bond state of `ACTION_BOND_STATE_CHANGED`: bonded, none (failed or removed), or bonding. */
         fun bondState(intent: Intent): Int = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)
+
+        /** The audio roles a device needs for the watch to connect to it: A2DP sink, hands-free, headset (Bluetooth assigned numbers; `BluetoothUuid` is hidden). */
+        private val AUDIO_SINKS = setOf("0000110b", "0000111e", "00001108").map { UUID.fromString("$it-0000-1000-8000-00805f9b34fb") }.toSet()
 
         private const val PAIRING_VARIANT_CONSENT = 3
         private const val PAIRING_VARIANT_DISPLAY_PASSKEY = 4

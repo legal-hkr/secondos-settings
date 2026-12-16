@@ -21,6 +21,7 @@
     <string name="msg_cant_open">Can’t open</string>
     <string name="label_connected">Connected</string>
     <string name="label_connecting">Connecting…</string>
+    <string name="label_disconnecting">Disconnecting…</string>
     <string name="label_turning_on">Turning on…</string>
     <string name="label_turning_off">Turning off…</string>
     <string name="label_pairing">Pairing…</string>

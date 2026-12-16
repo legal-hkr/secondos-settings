@@ -21,8 +21,8 @@ import sh.hnet.watch.settings.state.broadcasts
 import sh.hnet.watch.settings.system.BluetoothControl
 import sh.hnet.watch.settings.system.BluetoothItem
 
-/** A paired device with its connection and battery (SPEC §3.2.7). */
-data class PairedDevice(val item: BluetoothItem, val connected: Boolean, val battery: Int?)
+/** A paired device with its connection and battery (SPEC §3.2.7); [connection]: the switch, "Łączenie…" while connecting (owner, 16 Dec 2026). */
+data class PairedDevice(val item: BluetoothItem, val connected: Boolean, val battery: Int?, val connection: SwitchState = SwitchState(connected, busy = false))
 
 /** Bluetooth as the screens show it. */
 data class BluetoothState(val enabled: Boolean, val name: String, val paired: List<PairedDevice>, val discovering: Boolean, val switch: SwitchState) {
@@ -38,6 +38,15 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
     private val app = context.applicationContext
     private val _found = MutableStateFlow<List<BluetoothItem>>(emptyList())
     private val power = PendingSwitch(scope, SWITCH_TIMEOUT_MS)
+    private val connection = PendingSwitch(scope, CONNECT_TIMEOUT_MS)
+    private var connecting: String? = null
+
+    // A profile proxy came: connections read before it were incomplete
+    private val profiles = MutableStateFlow(0)
+
+    init {
+        control.onProfilesChanged = { profiles.value++ }
+    }
 
     /** Named devices discovery found since it started, not paired (SPEC §3.2.7). */
     val found: StateFlow<List<BluetoothItem>> = _found.asStateFlow()
@@ -84,14 +93,26 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
         }.onStart { emit(Unit) },
         _found,
         power.target,
-    ) { _, _, power -> snapshot(power) }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), BluetoothState.Initial)
+        connection.target,
+        profiles,
+    ) { _, _, power, connection, _ -> snapshot(power, connection) }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), BluetoothState.Initial)
 
-    private fun snapshot(powerTarget: Boolean?): BluetoothState {
+    private fun snapshot(powerTarget: Boolean?, connectionTarget: Boolean?): BluetoothState {
         val enabled = control.enabled
         val changingTo = control.changingTo
         power.report(if (changingTo != null) null else enabled)
         val paired = if (enabled) {
-            control.bonded().map { PairedDevice(it, control.isConnected(it.address), control.battery(it.address)) }
+            control.bonded().map {
+                val connected = control.isConnected(it.address)
+                val connectionChangingTo = control.connectionChangingTo(it.address)
+                val target = if (it.address == connecting) {
+                    connection.report(if (connectionChangingTo != null) null else connected)
+                    connectionTarget
+                } else {
+                    null
+                }
+                PairedDevice(it, connected, control.battery(it.address), SwitchState.of(connected, connectionChangingTo, target))
+            }
         } else {
             emptyList()
         }
@@ -101,6 +122,15 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
     fun setEnabled(on: Boolean) {
         power.ask(on)
         if (!control.setEnabled(on)) power.drop()
+    }
+
+    /** Connects or disconnects a device's audio: "Łączenie…" until it is (owner, 16 Dec 2026: as with any device, the watch shows that it tries). False when nothing could happen (no audio on the device). */
+    fun setConnected(address: String, on: Boolean): Boolean {
+        connecting = address
+        connection.ask(on)
+        val acted = control.setConnected(address, on)
+        if (!acted) connection.drop()
+        return acted
     }
 
     /**
@@ -129,6 +159,9 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
 
         /** Bluetooth turns on or off within seconds; a change that never began is given up after this. */
         const val SWITCH_TIMEOUT_MS = 20_000L
+
+        /** A device that doesn't answer (out of reach, or with no audio profile, as a phone): given up after this. */
+        const val CONNECT_TIMEOUT_MS = 15_000L
 
         /** `BluetoothDevice.ACTION_ALIAS_CHANGED` (system API on Android 11). */
         const val ACTION_ALIAS_CHANGED = "android.bluetooth.device.action.ALIAS_CHANGED"

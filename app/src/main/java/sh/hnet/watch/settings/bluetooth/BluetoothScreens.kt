@@ -84,6 +84,7 @@ fun BluetoothScreen(app: SettingsApplication, go: (Route) -> Unit) {
 
 @Composable
 private fun deviceState(device: PairedDevice): String {
+    if (device.connection.busy) return stringResource(if (device.connection.on) R.string.label_connecting else R.string.label_disconnecting)
     if (!device.connected) return stringResource(R.string.label_not_connected)
     val connected = stringResource(R.string.label_connected)
     val battery = device.battery ?: return connected
@@ -191,6 +192,8 @@ fun BluetoothDeviceScreen(app: SettingsApplication, address: String, onGone: () 
     val state by app.bluetooth.state.collectAsStateWithLifecycle()
     val device = state.paired.firstOrNull { it.item.address == address }
     var asking by remember { mutableStateOf(false) }
+    // Nothing to connect (no audio on the device, as a phone): said at once rather than "Łączenie…" for nothing
+    var cantConnect by remember { mutableStateOf(false) }
     // The name the question shows, kept while it fades out
     var asked by remember { mutableStateOf("") }
     val aliasEntry = remember { TextEntryState() }
@@ -212,7 +215,7 @@ fun BluetoothDeviceScreen(app: SettingsApplication, address: String, onGone: () 
             ) { Text(stringResource(R.string.button_forget)) }
         },
     ) { spec ->
-        item { SwitchRow(stringResource(R.string.label_connection), device.connected, { app.bluetooth.control.setConnected(address, it) }, spec, value = deviceState(device)) }
+        item { SwitchRow(stringResource(R.string.label_connection), device.connection.on, { on -> if (!app.bluetooth.setConnected(address, on) && on) cantConnect = true }, spec, value = deviceState(device), enabled = !device.connection.busy) }
         item {
             EditableRow(
                 label = stringResource(R.string.label_name),
@@ -243,6 +246,7 @@ fun BluetoothDeviceScreen(app: SettingsApplication, address: String, onGone: () 
         },
         dismissButton = { AlertDialogDefaults.DismissButton(onClick = { asking = false }) },
     )
+    FailurePopup(cantConnect, stringResource(R.string.label_not_connected), onDismiss = { cantConnect = false })
 }
 
 private const val MAX_NAME = 30
