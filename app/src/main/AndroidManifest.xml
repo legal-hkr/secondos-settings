@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The launcher's entry for a network that needs a password (SPEC §3.2.3): only apps signed as Settings (the platform key) open it -->
+    <permission
+        android:name="sh.hnet.watch.settings.permission.WIFI_CONNECT"
+        android:protectionLevel="signature" />
+
+    <!-- Wi-Fi: the list, connecting, the saved networks (NETWORK_SETTINGS: platform key; no scan throttling, and scan results without location, WifiPermissionsUtil) -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission
+        android:name="android.permission.NETWORK_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.LOCAL_MAC_ADDRESS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Airplane mode (system API, platform key) -->
+    <uses-permission
+        android:name="android.permission.NETWORK_AIRPLANE_MODE"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Bluetooth: switching, naming, pairing, visibility, profiles -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_PRIVILEGED"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Global and system settings: developer options, debugging, the device's name -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- About: the serial number -->
+    <uses-permission
+        android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"
+        tools:ignore="ProtectedPermissions" />
+    <!-- ADB's authorizations and wireless debugging (IAdbManager) -->
+    <uses-permission
+        android:name="android.permission.MANAGE_DEBUGGING"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The dialogs that grant something hide other apps' windows drawn over them (signature, the platform key) -->
+    <uses-permission
+        android:name="android.permission.HIDE_NON_SYSTEM_OVERLAY_WINDOWS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The pairing screens come up over whatever is on screen, started by the pairing broadcast (SPEC §3.2.8) -->
+    <uses-permission
+        android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND"
+        tools:ignore="ProtectedPermissions" />
+
+    <application
+        android:name=".SettingsApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Settings"
+        tools:ignore="DataExtractionRules">
+
+        <!-- Settings: from the launcher and the app list, and every android.settings.* action of SPEC §5 (AOSP's Settings is gone, LOGIKA §17; priority 1 as AOSP's) -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:priority="1">
+                <action android:name="android.settings.SETTINGS" />
+                <action android:name="android.settings.WIFI_SETTINGS" />
+                <action android:name="android.settings.WIRELESS_SETTINGS" />
+                <action android:name="android.settings.AIRPLANE_MODE_SETTINGS" />
+                <action android:name="android.settings.BLUETOOTH_SETTINGS" />
+                <action android:name="android.settings.DISPLAY_SETTINGS" />
+                <action android:name="android.settings.DATE_SETTINGS" />
+                <action android:name="android.settings.LOCALE_SETTINGS" />
+                <action android:name="android.settings.INPUT_METHOD_SETTINGS" />
+                <action android:name="android.settings.LOCATION_SOURCE_SETTINGS" />
+                <action android:name="android.settings.APPLICATION_SETTINGS" />
+                <action android:name="android.settings.MANAGE_APPLICATIONS_SETTINGS" />
+                <action android:name="android.settings.APP_NOTIFICATION_SETTINGS" />
+                <action android:name="android.settings.CHANNEL_NOTIFICATION_SETTINGS" />
+                <action android:name="android.settings.NOTIFICATION_LISTENER_SETTINGS" />
+                <action android:name="android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS" />
+                <action android:name="android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS" />
+                <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS" />
+                <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
+                <action android:name="android.settings.USAGE_ACCESS_SETTINGS" />
+                <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" />
+                <action android:name="android.settings.BATTERY_SAVER_SETTINGS" />
+                <action android:name="android.settings.ZEN_MODE_PRIORITY_SETTINGS" />
+                <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
+                <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
+                <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- The same actions with an app's package (an app's details, its battery exemption, its install permission). BatteryLife is Play's policy for apps that ask; Settings answers the request (SPEC §3.12) -->
+            <intent-filter android:priority="1">
+                <action android:name="android.settings.APPLICATION_DETAILS_SETTINGS" />
+                <action
+                    android:name="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+                    tools:ignore="BatteryLife" />
+                <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
+                <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS" />
+                <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </activity>
+
+        <!-- The launcher's "Wymaga hasła" (SPEC §3.2.3): straight at the keyboard, back to the launcher afterwards -->
+        <activity
+            android:name=".wifi.WifiConnectActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="sh.hnet.watch.settings.permission.WIFI_CONNECT"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="sh.hnet.watch.settings.action.WIFI_CONNECT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- The system dialogs (SPEC §3.12): over whatever is on screen, finished back to it -->
+        <activity
+            android:name=".bluetooth.BluetoothPairingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Settings.Dialog" />
+
+        <activity
+            android:name=".dialogs.BluetoothRequestActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Settings.Dialog">
+            <intent-filter android:priority="1">
+                <action android:name="android.bluetooth.adapter.action.REQUEST_ENABLE" />
+                <action android:name="android.bluetooth.adapter.action.REQUEST_DISCOVERABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Opened by the framework (config_customAdb*ConfirmationComponent, SecondOS's overlay) -->
+        <activity
+            android:name=".dialogs.UsbDebuggingActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.MANAGE_DEBUGGING"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Settings.Dialog" />
+
+        <activity
+            android:name=".dialogs.WifiDebuggingActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.MANAGE_DEBUGGING"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Settings.Dialog" />
+
+        <!-- The Bluetooth stack's pairing request: a protected broadcast (only the system sends it) -->
+        <receiver
+            android:name=".bluetooth.PairingRequestReceiver"
+            android:exported="true"
+            android:permission="android.permission.BLUETOOTH_PRIVILEGED">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.PAIRING_REQUEST" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

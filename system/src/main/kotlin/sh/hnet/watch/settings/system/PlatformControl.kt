@@ -1,0 +1,52 @@
+package sh.hnet.watch.settings.system
+
+import android.app.usage.StorageStatsManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.usb.UsbManager
+import android.net.ConnectivityManager
+import android.os.Build
+import android.os.SystemProperties
+import android.os.storage.StorageManager
+import android.view.Window
+import android.view.WindowManager
+
+/** The rest of the platform Settings reads or sets (LOGIKA §7, §8). */
+class PlatformControl(private val context: Context) {
+    /** USB's state (system API, `UsbManager.ACTION_USB_STATE`) and whether a cable is in. */
+    val usbStateAction: String = UsbManager.ACTION_USB_STATE
+    val usbConnectedExtra: String = UsbManager.USB_CONNECTED
+
+    /** Airplane mode (system API, `NETWORK_AIRPLANE_MODE`): Android's default radios, as the launcher. */
+    fun setAirplaneMode(on: Boolean) {
+        context.getSystemService(ConnectivityManager::class.java).setAirplaneMode(on)
+    }
+
+    /** A system property (system API). */
+    fun property(name: String): String = SystemProperties.get(name)
+
+    /** The serial number (`READ_PRIVILEGED_PHONE_STATE`). */
+    fun serial(): String? = try {
+        Build.getSerial()
+    } catch (e: SecurityException) {
+        logFailure("Serial", e)
+        null
+    }
+
+    /** No other app's window is drawn over [window] (system API, `HIDE_NON_SYSTEM_OVERLAY_WINDOWS`): the system dialogs that grant something, as SystemUI's and AOSP Settings' own (review: tapjacking). */
+    fun hideOverlays(window: Window) {
+        window.addSystemFlags(WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS)
+    }
+
+    /** An app's name, for "Aplikacja: …"; the package name when there is no such app. */
+    fun appLabel(packageName: String): String = try {
+        context.packageManager.let { it.getApplicationLabel(it.getApplicationInfo(packageName, 0)).toString() }
+    } catch (_: PackageManager.NameNotFoundException) {
+        packageName
+    }
+
+    /** The internal storage's size in bytes. */
+    fun storageTotal(): Long = context.getSystemService(StorageStatsManager::class.java).getTotalBytes(StorageManager.UUID_DEFAULT)
+
+    fun storageFree(): Long = context.getSystemService(StorageStatsManager::class.java).getFreeBytes(StorageManager.UUID_DEFAULT)
+}

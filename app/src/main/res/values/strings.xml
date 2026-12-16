@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Settings</string>
+    <string name="state_on_n">On</string>
+    <string name="state_off_n">Off</string>
+    <string name="state_on_m">On</string>
+    <string name="state_off_m">Off</string>
+    <string name="value_none">None</string>
+    <string name="button_connect">Connect</string>
+    <string name="button_forget">Forget</string>
+    <string name="button_save">Save</string>
+    <string name="button_cancel">Cancel</string>
+    <string name="title_wifi" translatable="false">Wi-Fi</string>
+    <string name="title_bluetooth" translatable="false">Bluetooth</string>
+    <string name="label_airplane">Airplane mode</string>
+    <string name="title_keyboard">Keyboard</string>
+    <string name="title_about">About</string>
+    <string name="title_developer">Developer options</string>
+    <string name="value_connected_count">Connected: %d</string>
+    <string name="value_secondos" translatable="false">SecondOS %s</string>
+    <string name="msg_cant_open">Can’t open</string>
+    <string name="label_connected">Connected</string>
+    <string name="label_connecting">Connecting…</string>
+    <string name="label_not_connected">Not connected</string>
+    <string name="label_saved">Saved</string>
+    <string name="label_out_of_range">Out of range</string>
+    <string name="label_login_required">Sign-in required</string>
+    <string name="label_no_internet">Connected, no Internet</string>
+    <string name="label_unsupported">Unsupported</string>
+    <string name="label_scanning">Searching…</string>
+    <string name="msg_no_networks">No networks</string>
+    <string name="title_add_network">Add network</string>
+    <string name="title_saved_networks">Saved networks</string>
+    <string name="msg_no_saved_networks">No saved networks</string>
+    <string name="label_password">Password</string>
+    <string name="hint_password">Password</string>
+    <string name="error_wrong_password">Wrong password</string>
+    <string name="error_password_short">Password too short (min. 8 characters)</string>
+    <string name="error_password_long">Password too long (max. 63 characters)</string>
+    <string name="label_network_name">Network name</string>
+    <string name="hint_network_name">Network name</string>
+    <string name="label_security">Security</string>
+    <string name="label_personal">Personal</string>
+    <string name="security_none">None</string>
+    <string name="security_owe" translatable="false">Enhanced Open</string>
+    <string name="security_wpa2_wpa3" translatable="false">WPA2/WPA3</string>
+    <string name="security_wpa3" translatable="false">WPA3</string>
+    <string name="label_signal">Signal</string>
+    <string name="signal_excellent">Excellent</string>
+    <string name="signal_good">Good</string>
+    <string name="signal_fair">Fair</string>
+    <string name="signal_weak">Weak</string>
+    <string name="label_band">Band</string>
+    <string name="value_band_speed" translatable="false">%1$s, %2$d Mb/s</string>
+    <string name="value_band_24">2.4 GHz</string>
+    <string name="value_band_5">5 GHz</string>
+    <string name="value_band_6">6 GHz</string>
+    <string name="label_ip">IP address</string>
+    <string name="label_mac">MAC address</string>
+    <string name="value_mac_random">Random</string>
+    <string name="value_mac_random_desc">Different for each network</string>
+    <string name="value_mac_device">Device</string>
+    <string name="label_auto_connect">Connect automatically</string>
+    <string name="label_watch_name">Watch name</string>
+    <string name="value_state_battery">%1$s, battery: %2$s</string>
+    <string name="button_pair_new">Pair new device</string>
+    <string name="title_new_device">New device</string>
+    <string name="label_visible_as">Visible as %s</string>
+    <string name="label_connection">Connection</string>
+    <string name="label_name">Name</string>
+    <string name="msg_no_paired">No paired devices</string>
+    <string name="dialog_pair_title">Pair with %s?</string>
+    <string name="dialog_pair_code">Code on both devices</string>
+    <string name="dialog_pair_type_code">Code for the other device</string>
+    <string name="hint_pin" translatable="false">PIN</string>
+    <string name="msg_paired">Paired</string>
+    <string name="msg_not_paired">Not paired</string>
+    <string name="dialog_forget_title">Forget %s?</string>
+    <string name="dialog_forget_network_text">Connecting again needs the password.</string>
+    <string name="dialog_forget_device_text">Connecting again needs pairing.</string>
+    <string name="label_model">Model</string>
+    <string name="label_secondos" translatable="false">SecondOS</string>
+    <string name="label_android" translatable="false">Android</string>
+    <string name="value_android">%1$s, patch: %2$s</string>
+    <string name="label_build">Build number</string>
+    <string name="label_serial">Serial number</string>
+    <string name="label_wifi_mac">Wi-Fi MAC address</string>
+    <string name="label_bt_address">Bluetooth address</string>
+    <string name="label_uptime">Uptime</string>
+    <string name="value_hours">%d h</string>
+    <string name="value_minutes">%d min</string>
+    <string name="value_join" translatable="false">%1$s, %2$s</string>
+    <string name="label_storage">Storage</string>
+    <string name="title_licenses">Licenses</string>
+    <string name="label_aosp" translatable="false">Android Open Source Project</string>
+    <string name="msg_developer_on">Developer options on</string>
+    <string name="label_usb_debugging">USB debugging</string>
+    <string name="title_wireless_debugging">Wireless debugging</string>
+    <string name="value_needs_wifi">Needs Wi-Fi</string>
+    <string name="label_address_port">Address and port</string>
+    <string name="button_pair_code">Pair with code</string>
+    <string name="label_pairing_code">Pairing code</string>
+    <string name="label_paired_m">Paired</string>
+    <string name="label_revoke">Revoke authorizations</string>
+    <string name="dialog_revoke_title">Revoke debugging authorizations?</string>
+    <string name="dialog_revoke_text">Computers will ask again.</string>
+    <string name="label_stay_awake">Stay awake while charging</string>
+    <string name="label_show_taps">Show taps</string>
+    <string name="label_pointer">Pointer location</string>
+    <string name="label_window_scale">Window animation scale</string>
+    <string name="label_transition_scale">Transition animation scale</string>
+    <string name="label_animator_scale">Animator duration scale</string>
+    <string name="value_scale" translatable="false">%sx</string>
+    <string name="value_scale_off">Off</string>
+    <string name="value_app">App: %s</string>
+    <string name="dialog_bt_enable">Turn on Bluetooth?</string>
+    <string name="dialog_usb_title">Allow USB debugging?</string>
+    <string name="value_key">Key: %s</string>
+    <string name="dialog_wifi_debug_title">Allow debugging on %s?</string>
+    <string name="button_always_allow">Always allow</string>
+    <string name="button_only_now">Only now</string>
+    <string name="button_deny">Don’t allow</string>
+    <plurals name="value_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="dialog_bt_visible">
+        <item quantity="one">Make the watch visible (%d min)?</item>
+        <item quantity="other">Make the watch visible (%d min)?</item>
+    </plurals>
+</resources>

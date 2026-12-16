@@ -1,0 +1,29 @@
+# The app's R8 rules (as the family's). The libraries (kotlinx.serialization) bring their own.
+
+# :system calls Android 11's system API (LOGIKA §1): classes that the public android.jar R8 sees doesn't have.
+# They exist on the watch; nothing here is to be shrunk against them.
+-dontwarn android.debug.AdbManager
+-dontwarn android.net.wifi.WifiConfiguration$NetworkSelectionStatus
+-dontwarn android.net.wifi.WifiManager$ActionListener
+-dontwarn android.os.SystemProperties
+
+# Settings implements WifiManager.ActionListener (system API) in :system's WifiActionListener: R8 doesn't know the
+# interface, so it took the methods for unused and dropped them – Wi-Fi's first answer crashed the app (AbstractMethodError,
+# owner's test). Kept by name: a rule on the unknown interface doesn't match.
+-keep class sh.hnet.watch.settings.system.WifiActionListener {
+    public void onSuccess();
+    public void onFailure(int);
+}
+
+# Enum values are stored by name: keep the names as written.
+-keepclassmembers enum sh.hnet.** {
+    <fields>;
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# The licenses' JSON (AboutLibraries' format) read with kotlinx.serialization: its generated serializers are kept by the library's rules.
+
+# Stack traces stay readable enough to report
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
