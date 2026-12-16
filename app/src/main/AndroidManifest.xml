@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Settings runs as the system uid, as AOSP's Settings (packages/apps/Settings; owner, 16 Dec 2026): many of the
+  framework's checks compare the caller's uid with the system's rather than ask for a permission (granting notification
+  access, silent uninstall, protected broadcasts, rules Android's schedule provider runs). sharedUserId is discouraged
+  from API 29 but is Android 11's only way to it (lint's "Deprecated" ignored for it; sharedUserMaxSdkVersion is API 33's),
+  the platform key signs the app. Changing it on an installed app needs a data reset.
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools"
+    android:sharedUserId="android.uid.system"
+    tools:ignore="Deprecated">
 
     <!-- The launcher's entry for a network that needs a password (SPEC §3.2.3): only apps signed as Settings (the platform key) open it -->
     <permission
@@ -86,10 +95,6 @@
     <uses-permission
         android:name="android.permission.MASTER_CLEAR"
         tools:ignore="ProtectedPermissions" />
-    <!-- Settings' own DND schedules (owner's D19 A): set again after a restart -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Their starts and ends are exact alarms the user set (needed from API 31; Android 11 has no such permission) -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- System's "Zasilanie": the launcher's power menu (signature, SPEC §9 #7) -->
     <uses-permission android:name="sh.hnet.watch.launcher.permission.POWER_MENU" />
 
@@ -136,7 +141,7 @@
                 <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" />
                 <action android:name="android.settings.BATTERY_SAVER_SETTINGS" />
                 <action android:name="android.settings.ZEN_MODE_PRIORITY_SETTINGS" />
-                <!-- A Do not disturb schedule's page: Settings is its rules' configuration activity (LOGIKA-2 §3) -->
+                <!-- A Do not disturb schedule's page, by AOSP's action for it -->
                 <action android:name="android.settings.ZEN_MODE_SCHEDULE_RULE_SETTINGS" />
                 <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
                 <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
@@ -218,14 +223,5 @@
             </intent-filter>
         </receiver>
         <!-- Settings' own DND schedules (owner's D19 A): their start or end (its own alarm), a restart, a change of time or time zone; only the system sends these -->
-        <receiver
-            android:name=".notifications.ZenScheduleReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.TIME_SET" />
-                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-            </intent-filter>
-        </receiver>
     </application>
 </manifest>

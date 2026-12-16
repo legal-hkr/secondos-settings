@@ -10,7 +10,9 @@ import android.os.Build
 import android.os.LocaleList
 import android.os.PowerManager
 import android.os.SystemProperties
+import android.os.UserHandle
 import android.os.storage.StorageManager
+import android.provider.Settings
 import android.view.Window
 import android.view.WindowManager
 import com.android.internal.app.LocalePicker
@@ -55,6 +57,23 @@ class PlatformControl(private val context: Context) {
         LocalePicker.updateLocales(LocaleList(locale))
     }
 
+    /**
+     * The time format: the setting (`TIME_12_24`: "24", "12", or none for the language's), then Android's time broadcast with the choice, as AOSP's Settings (`TimeFormatPreferenceController.update24HourFormat`): clocks in other processes change at once. A protected broadcast: only the system uid sends it.
+     */
+    fun setTimeFormat(value: String?) {
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, value)
+        val choice = when (value) {
+            "24" -> Intent.EXTRA_TIME_PREF_VALUE_USE_24_HOUR
+            "12" -> Intent.EXTRA_TIME_PREF_VALUE_USE_12_HOUR
+            else -> Intent.EXTRA_TIME_PREF_VALUE_USE_LOCALE_DEFAULT
+        }
+        context.sendBroadcastToAll(
+            Intent(Intent.ACTION_TIME_CHANGED)
+                .addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND)
+                .putExtra(Intent.EXTRA_TIME_PREF_24_HOUR_FORMAT, choice),
+        )
+    }
+
     /** Battery saver on or off (system API, `POWER_SAVER`). */
     fun setBatterySaver(on: Boolean) {
         context.getSystemService(PowerManager::class.java).setPowerSaveModeEnabled(on)
@@ -62,11 +81,13 @@ class PlatformControl(private val context: Context) {
 
     /** Erases the watch (system API: Android's reset broadcast to itself, `MASTER_CLEAR`): it restarts into recovery. */
     fun factoryReset() {
-        context.sendBroadcast(
+        context.sendBroadcastAsUser(
             Intent(Intent.ACTION_FACTORY_RESET)
                 .setPackage("android")
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
                 .putExtra(Intent.EXTRA_REASON, "secondos-settings"),
+            // To Android's own receiver, which runs for the system user
+            UserHandle.SYSTEM,
         )
     }
 

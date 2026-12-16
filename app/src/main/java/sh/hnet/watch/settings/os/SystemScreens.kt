@@ -232,14 +232,14 @@ fun TimeZoneCitiesScreen(app: SettingsApplication, prefix: String, onDone: () ->
 
 /** Time format (SPEC §3.8): from the language, 24-hour, 12-hour, each with an example. */
 @Composable
-fun TimeFormatScreen(onDone: () -> Unit) {
+fun TimeFormatScreen(app: SettingsApplication, onDone: () -> Unit) {
     val context = LocalContext.current
     val value by settingState(Settings.System.getUriFor(Settings.System.TIME_12_24)) { Settings.System.getString(context.contentResolver, Settings.System.TIME_12_24) }
     val choices = listOf<Pair<String?, String>>(null to stringResource(R.string.value_from_language), "24" to "13:30", "12" to "1:30 PM")
     SettingsList(stringResource(R.string.title_time_format)) { spec ->
         items(choices) { (choice, example) ->
             RadioRow(stringResource(formatName(choice)), choice == value, {
-                Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, choice)
+                app.platform.setTimeFormat(choice)
                 onDone()
             }, spec, value = example)
         }

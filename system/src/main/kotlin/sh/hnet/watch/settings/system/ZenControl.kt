@@ -2,9 +2,7 @@ package sh.hnet.watch.settings.system
 
 import android.app.AutomaticZenRule
 import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
-import android.service.notification.Condition
 import android.service.notification.ZenModeConfig
 
 /** A Do not disturb schedule (SPEC §3.4.2): its rule's id, name, on/off, start and end (minutes of the day), days (`Calendar.SUNDAY` …). */
@@ -13,11 +11,11 @@ data class Schedule(val id: String, val name: String, val enabled: Boolean, val 
 /**
  * Do not disturb (LOGIKA-2 §3): the switch, the schedules, alarms always through.
  *
- * - Access: `MANAGE_NOTIFICATIONS` (signature, the platform key) passes `NotificationManagerService.enforcePolicyAccess` on every watch, not only on one whose first boot granted `config_defaultDndAccessPackages`; it also lets Settings manage Android's own rules.
- * - Schedules are `AutomaticZenRule`s with a schedule condition id (`ZenModeConfig`, hidden): Android's own "Sleeping"/"Sen" (`EVERY_NIGHT_DEFAULT_RULE`, named by Android in the system's language), which Android's schedule provider runs, and those Settings adds. Android 11 takes an app's rule only with a [configActivity] of the app's own (`ZenModeHelper.addAutomaticZenRule`) and then leaves it to the app: the schedule provider skips rules with a configuration activity (`ZenModeConditions.evaluateRule`; owner's test, 16 Dec 2026: "Harmonogram 2" never started). AOSP's Settings escaped this only by running as the system uid. Settings runs its own ([runOwn], owner's D19 A: least privilege): it sets each rule's state with `setAutomaticZenRuleState`, from the hours Android's own provider computes with (`ScheduleCalendar`).
+ * - Access: `MANAGE_NOTIFICATIONS` (signature, the platform key) passes `NotificationManagerService.enforcePolicyAccess`; it also lets Settings manage Android's own rules.
+ * - Schedules are `AutomaticZenRule`s owned by Android's schedule provider (`ZenModeConfig.getScheduleConditionProvider()`, hidden), as AOSP's Settings make them (`ZenRuleSelectionDialog.defaultNewSchedule`): made by the system uid, a rule takes its owner's package, `android` (`NotificationManagerService.addAutomaticZenRule`), and with no configuration activity Android's provider runs it (`ZenModeConditions.evaluateRule`). Android's own "Sleeping"/"Sen" (`EVERY_NIGHT_DEFAULT_RULE`, named by Android in the system's language) is one of them. (Settings as its own uid ran its rules itself until the owner chose the system uid, 16 Dec 2026: Android leaves an app's rule, which must have a configuration activity, to the app.)
  * - Every call is guarded: a refusal is logged and gives null or nothing.
  */
-class ZenControl(private val context: Context, private val configActivity: ComponentName) {
+class ZenControl(context: Context) {
     private val notifications: NotificationManager = context.getSystemService(NotificationManager::class.java)
 
     val on: Boolean get() = notifications.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
@@ -42,22 +40,22 @@ class ZenControl(private val context: Context, private val configActivity: Compo
         }
     }
 
-    /** The schedules: Android's own and Settings', the ones with a schedule condition (not the calendar's "Event"). */
+    /** The schedules: Android's own and those Settings made (all of package `android`), the ones with a schedule condition (not the calendar's "Event"). */
     fun schedules(): List<Schedule> = allowed("getAutomaticZenRules") {
         notifications.automaticZenRules.orEmpty().mapNotNull { (id, rule) ->
-            if (rule.packageName != context.packageName && rule.packageName != ZenModeConfig.SYSTEM_AUTHORITY) return@mapNotNull null
+            if (rule.packageName != ZenModeConfig.SYSTEM_AUTHORITY) return@mapNotNull null
             val info = ZenModeConfig.tryParseScheduleConditionId(rule.conditionId) ?: return@mapNotNull null
             Schedule(id, rule.name.orEmpty(), rule.isEnabled, info.startHour * 60 + info.startMinute, info.endHour * 60 + info.endMinute, info.days?.toSet().orEmpty())
         }
     }.orEmpty()
 
-    /** A new schedule of Settings'; its id, or null when Android refused it. */
+    /** A new schedule, run by Android; its id, or null when Android refused it. */
     fun add(schedule: Schedule): String? = allowed("addAutomaticZenRule") {
         notifications.addAutomaticZenRule(
             AutomaticZenRule(
                 schedule.name,
                 ZenModeConfig.getScheduleConditionProvider(),
-                configActivity,
+                null,
                 ZenModeConfig.toScheduleConditionId(scheduleInfo(ZenModeConfig.ScheduleInfo(), schedule)),
                 null,
                 NotificationManager.INTERRUPTION_FILTER_PRIORITY,
@@ -76,23 +74,6 @@ class ZenControl(private val context: Context, private val configActivity: Compo
             notifications.updateAutomaticZenRule(schedule.id, rule)
         }
     }
-
-    /**
-     * Runs Settings' own schedules at [now]: each enabled one on or off by its hours (a rule changed or just enabled has no state until set: `ZenModeHelper.populateZenRule` clears it). Gives the next time one of them changes, 0 for none.
-     */
-    fun runOwn(now: Long): Long = allowed("setAutomaticZenRuleState") {
-        var next = 0L
-        notifications.automaticZenRules.orEmpty().forEach { (id, rule) ->
-            if (rule.packageName != context.packageName || !rule.isEnabled) return@forEach
-            // The process's time zone: Android updates it on every change, and a calendar is made for each run
-            val calendar = ZenModeConfig.toScheduleCalendar(rule.conditionId) ?: return@forEach
-            val active = calendar.isInSchedule(now)
-            notifications.setAutomaticZenRuleState(id, Condition(rule.conditionId, rule.name.orEmpty(), if (active) Condition.STATE_TRUE else Condition.STATE_FALSE))
-            val change = calendar.getNextChangeTime(now)
-            if (change > now && (next == 0L || change < next)) next = change
-        }
-        next
-    } ?: 0L
 
     fun remove(id: String) {
         allowed("removeAutomaticZenRule") { notifications.removeAutomaticZenRule(id) }

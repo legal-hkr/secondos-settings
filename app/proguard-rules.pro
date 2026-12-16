@@ -18,7 +18,6 @@
 -dontwarn android.content.pm.ParceledListSlice
 -dontwarn android.service.notification.ZenModeConfig
 -dontwarn android.service.notification.ZenModeConfig$ScheduleInfo
--dontwarn android.service.notification.ScheduleCalendar
 -dontwarn com.android.internal.app.IBatteryStats
 -dontwarn com.android.internal.app.IBatteryStats$Stub
 -dontwarn com.android.internal.app.LocalePicker

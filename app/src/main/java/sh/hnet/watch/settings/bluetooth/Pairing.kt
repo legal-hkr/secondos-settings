@@ -47,6 +47,7 @@ import sh.hnet.watch.settings.ui.TextEntryState
 import androidx.wear.compose.material3.IconButtonColors
 import androidx.wear.compose.material3.IconButtonDefaults
 import sh.hnet.watch.settings.ui.StaticLine
+import sh.hnet.watch.settings.system.startActivityForUser
 
 /**
  * The pairing request (SPEC §3.2.8, LOGIKA §6): an ordered broadcast of the Bluetooth stack, protected (only the system sends it). Its screens come up over whatever is on screen, whether Settings started the pairing or another device asks.
@@ -54,7 +55,7 @@ import sh.hnet.watch.settings.ui.StaticLine
 class PairingRequestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != BluetoothDevice.ACTION_PAIRING_REQUEST) return
-        context.startActivity(Intent(context, BluetoothPairingActivity::class.java).putExtras(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        context.startActivityForUser(Intent(context, BluetoothPairingActivity::class.java).putExtras(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
 }
 

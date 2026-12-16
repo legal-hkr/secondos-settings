@@ -111,6 +111,6 @@ val SETTINGS_ACTIONS = listOf(
 )
 
 /**
- * A Do not disturb schedule's page, by the action AOSP's own schedule page had, with the rule's id (`NotificationManager.EXTRA_AUTOMATIC_RULE_ID`). Settings is its schedules' configuration activity because Android 11 requires one (LOGIKA-2 §3); on the watch only Settings itself lists the rules, so nothing else opens it today.
+ * A Do not disturb schedule's page, by the action AOSP's own schedule page had, with the rule's id (`NotificationManager.EXTRA_AUTOMATIC_RULE_ID`). Settings' schedules are Android's own rules (system uid, LOGIKA-3 §0), so on the watch only Settings itself lists them and nothing else opens it today.
  */
 const val ZEN_SCHEDULE_ACTION = "android.settings.ZEN_MODE_SCHEDULE_RULE_SETTINGS"

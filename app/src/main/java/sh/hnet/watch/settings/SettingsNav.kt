@@ -123,7 +123,7 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.Time> { Root(backStack, it, onFinish) { TimeScreen(app) { back() } } }
                 entry<Route.TimeZoneRegions> { Root(backStack, it, onFinish) { TimeZoneRegionsScreen(::go) } }
                 entry<Route.TimeZoneCities> { route -> Root(backStack, route, onFinish) { TimeZoneCitiesScreen(app, route.region) { backTo(backStack, Route.DateTime, onFinish) } } }
-                entry<Route.TimeFormat> { Root(backStack, it, onFinish) { TimeFormatScreen { back() } } }
+                entry<Route.TimeFormat> { Root(backStack, it, onFinish) { TimeFormatScreen(app) { back() } } }
                 entry<Route.Update> { Root(backStack, it, onFinish) { UpdateScreen(app) } }
             },
         )
