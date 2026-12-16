@@ -1,17 +1,18 @@
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// The platform's system API (LOGIKA §1, owner's D13): this module is compiled against Android 11's system SDK
-// stubs only (no public android.jar), so the system calls Settings makes are checked by the compiler. The stubs
-// come from the AOSP tree SecondOS is built from (prebuilts/sdk/30/system/android.jar), named in local.properties
-// as `secondos.systemSdk`, as the SDK itself is; they are compile-only: the watch's framework is the real one.
+// The platform as Settings uses it (LOGIKA-1 §1, owner's D13; LOGIKA-2 §1, D16): this module is compiled against
+// the framework's headers of the AOSP tree SecondOS is built from (out/soong/.intermediates/frameworks/base/framework/
+// android_common/turbine-combined/framework.jar: public, system and hidden API, as AOSP's own system apps compile),
+// named in local.properties as `secondos.framework`, as the SDK itself is. No public android.jar here, no reflection:
+// every platform call is checked by the compiler. Compile-only: the watch's framework is the real one.
 plugins {
     alias(libs.plugins.kotlin.jvm)
 }
 
-val systemSdk: String = Properties().apply {
+val framework: String = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-}.getProperty("secondos.systemSdk") ?: error("local.properties: secondos.systemSdk (AOSP's prebuilts/sdk/30/system/android.jar) is missing")
+}.getProperty("secondos.framework") ?: error("local.properties: secondos.framework (the AOSP build's framework headers, framework.jar) is missing")
 
 java {
     sourceCompatibility = JavaVersion.VERSION_21
@@ -25,5 +26,5 @@ kotlin {
 }
 
 dependencies {
-    compileOnly(files(systemSdk))
+    compileOnly(files(framework))
 }

@@ -148,9 +148,9 @@ class WifiControl(context: Context) {
         wifi.save(config, listener { saved -> if (saved) connect(networkId, done) else done(false) })
     }
 
-    /** Opens the system's sign-in page for a network with a captive portal (hidden on Android 11, LOGIKA §1; until our sign-in app). */
+    /** Opens the system's sign-in page for a network with a captive portal (hidden API, `NETWORK_SETTINGS`; until our sign-in app). */
     fun openSignIn(network: Network) {
-        callHidden(connectivity, "startCaptivePortalApp", arrayOf(Network::class.java), network)
+        connectivity.startCaptivePortalApp(network)
     }
 
     /** 0 (weak) to 3 (excellent), from Android's own levels. */

@@ -21,7 +21,7 @@ data class BluetoothItem(val address: String, val name: String, val kind: Blueto
 enum class PairingVariant { CONFIRM_PASSKEY, CONSENT, PIN, DISPLAY_PASSKEY, DISPLAY_PIN, UNSUPPORTED }
 
 /**
- * Bluetooth as Android 11 has it (LOGIKA §5, §6): the public calls, the system API (`BLUETOOTH_PRIVILEGED`), and the three hidden ones (visibility, a device's battery and alias). Profile proxies (A2DP, headset) are opened once and kept.
+ * Bluetooth as Android 11 has it (LOGIKA-1 §5, §6): the public calls, the system API (`BLUETOOTH_PRIVILEGED`) and the hidden one (visibility, a device's battery and alias). Profile proxies (A2DP, headset) are opened once and kept.
  */
 class BluetoothControl(private val context: Context) {
     private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
@@ -72,16 +72,12 @@ class BluetoothControl(private val context: Context) {
     /** Connected over any profile (system API). */
     fun isConnected(address: String): Boolean = device(address)?.isConnected == true
 
-    /** The battery a connected device reports, 0–100, or null (hidden on Android 11). */
-    fun battery(address: String): Int? {
-        val device = device(address) ?: return null
-        return (callHidden(device, "getBatteryLevel", emptyArray()) as? Int)?.takeIf { it in 0..100 }
-    }
+    /** The battery a connected device reports, 0–100, or null (hidden API on Android 11). */
+    fun battery(address: String): Int? = device(address)?.batteryLevel?.takeIf { it in 0..100 }
 
-    /** The name the user gave a device (hidden on Android 11). */
+    /** The name the user gave a device (hidden API on Android 11). */
     fun setAlias(address: String, alias: String) {
-        val device = device(address) ?: return
-        callHidden(device, "setAlias", arrayOf(String::class.java), alias)
+        device(address)?.setAlias(alias)
     }
 
     /** Connects or disconnects a device's audio profiles: Android 11 connects a profile that becomes allowed and disconnects one that becomes forbidden (`A2dpService.setConnectionPolicy`). */
@@ -92,16 +88,14 @@ class BluetoothControl(private val context: Context) {
         headset?.takeIf { device in it.connectedDevices || on }?.setConnectionPolicy(device, policy)
     }
 
-    /** Visible to other devices for [seconds] (hidden on Android 11: the public way is the dialog Settings draws itself). */
+    /** Visible to other devices for [seconds] (hidden API on Android 11: the public way is the dialog Settings draws itself). */
     fun setDiscoverable(seconds: Int) {
-        val adapter = adapter ?: return
-        callHidden(adapter, "setScanMode", arrayOf(INT, LONG), BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE, seconds * 1000L)
+        adapter?.setScanMode(BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE, seconds * 1000L)
     }
 
     /** Back to connectable only. */
     fun setNotDiscoverable() {
-        val adapter = adapter ?: return
-        callHidden(adapter, "setScanMode", arrayOf(INT), BluetoothAdapter.SCAN_MODE_CONNECTABLE)
+        adapter?.setScanMode(BluetoothAdapter.SCAN_MODE_CONNECTABLE)
     }
 
     val discovering: Boolean get() = adapter?.isDiscovering == true

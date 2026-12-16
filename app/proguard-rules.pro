@@ -1,11 +1,16 @@
 # The app's R8 rules (as the family's). The libraries (kotlinx.serialization) bring their own.
 
-# :system calls Android 11's system API (LOGIKA §1): classes that the public android.jar R8 sees doesn't have.
-# They exist on the watch; nothing here is to be shrunk against them.
+# :system calls Android 11's system and hidden API, compiled against the framework's headers (LOGIKA-1 §1, LOGIKA-2 §1,
+# owner's D16): classes that the public android.jar R8 sees doesn't have. They exist on the watch; nothing here is to be
+# shrunk against them. None of them is implemented in this app (an implementation would need keeping by name, below).
 -dontwarn android.debug.AdbManager
+-dontwarn android.debug.IAdbManager
+-dontwarn android.debug.IAdbManager$Stub
+-dontwarn android.debug.PairDevice
 -dontwarn android.net.wifi.WifiConfiguration$NetworkSelectionStatus
 -dontwarn android.net.wifi.WifiManager$ActionListener
 -dontwarn android.os.SystemProperties
+-dontwarn android.os.ServiceManager
 
 # Settings implements WifiManager.ActionListener (system API) in :system's WifiActionListener: R8 doesn't know the
 # interface, so it took the methods for unused and dropped them – Wi-Fi's first answer crashed the app (AbstractMethodError,
