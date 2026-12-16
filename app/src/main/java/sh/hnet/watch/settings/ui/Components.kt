@@ -13,6 +13,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalConfiguration
@@ -100,6 +102,18 @@ internal fun fullRowBottomPadding(screen: Float, side: Float, rowHeight: Float):
     return screen / 2 - radius - below
 }
 
+/**
+ * A swipe-to-reveal row's place in a list (Wear M3 1.7's `SwipeToRevealWithTransformingLazyColumnSample`): the list gives it its transformed height and the whole of it, actions included, is scaled, moved and faded into that height, as a transformed row is; the row inside takes no transformation of its own. Owner's test: given only the height, the rows overlapped at the list's top.
+ */
+fun Modifier.swipeRow(scope: TransformingLazyColumnItemScope, spec: TransformationSpec): Modifier = with(scope) {
+    fillMaxWidth().transformedHeight(scope, spec).graphicsLayer {
+        with(spec) { applyContainerTransformation(scrollProgress) }
+        // The revealed actions are not clipped
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+        clip = false
+    }
+}
+
 /** A row that opens something or acts (SPEC §2.2): `FilledTonalButton`, the icon in `primary`, the value as the secondary label. */
 @Composable
 fun TransformingLazyColumnItemScope.NavRow(
@@ -118,7 +132,7 @@ fun TransformingLazyColumnItemScope.NavRow(
 ) {
     Button(
         onClick = onClick,
-        // Inside SwipeToReveal the row is transformed by it, not by itself (as the launcher's notifications)
+        // Inside SwipeToReveal the whole row is transformed by its container ([swipeRow]), not by itself
         modifier = if (transformed) modifier.fillMaxWidth().transformedHeight(this, spec) else modifier.fillMaxWidth(),
         transformation = if (transformed) SurfaceTransformation(spec) else null,
         enabled = enabled,

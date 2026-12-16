@@ -57,6 +57,7 @@ import sh.hnet.watch.settings.ui.SettingsList
 import sh.hnet.watch.settings.ui.StaticLine
 import sh.hnet.watch.settings.ui.SuccessPopup
 import sh.hnet.watch.settings.ui.SwitchRow
+import sh.hnet.watch.settings.ui.swipeRow
 import sh.hnet.watch.settings.ui.TextEntrySpec
 import sh.hnet.watch.settings.ui.TextEntryState
 
@@ -446,7 +447,7 @@ fun SavedNetworksScreen(app: SettingsApplication, go: (Route) -> Unit) {
             reveals[entry.key] = reveal
             SwipeToReveal(
                 revealState = reveal,
-                modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                modifier = Modifier.swipeRow(this, spec),
                 primaryAction = {
                     PrimaryActionButton(
                         onClick = { asked = entry },
