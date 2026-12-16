@@ -12,6 +12,22 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import sh.hnet.watch.settings.about.AboutScreen
+import sh.hnet.watch.settings.access.BatteryOptimizationScreen
+import sh.hnet.watch.settings.access.DndAccessScreen
+import sh.hnet.watch.settings.access.ListenersScreen
+import sh.hnet.watch.settings.access.OpAccessAppScreen
+import sh.hnet.watch.settings.access.OpAccessScreen
+import sh.hnet.watch.settings.access.SpecialAccessScreen
+import sh.hnet.watch.settings.apps.AppScreen
+import sh.hnet.watch.settings.apps.AppStorageScreen
+import sh.hnet.watch.settings.apps.AppsScreen
+import sh.hnet.watch.settings.apps.StorageScreen
+import sh.hnet.watch.settings.location.LocationScreen
+import sh.hnet.watch.settings.permissions.AppPermissionScreen
+import sh.hnet.watch.settings.permissions.AppPermissionsScreen
+import sh.hnet.watch.settings.permissions.PermissionAppsScreen
+import sh.hnet.watch.settings.permissions.PermissionsScreen
+import sh.hnet.watch.settings.system.Grant
 import sh.hnet.watch.settings.battery.BatteryScreen
 import sh.hnet.watch.settings.battery.BatterySaverLevelScreen
 import sh.hnet.watch.settings.battery.BatterySaverScreen
@@ -63,7 +79,7 @@ import sh.hnet.watch.settings.wifi.WifiScreen
  * Settings' navigation (LOGIKA §2): Back is a swipe to the right. Deeper screens are Wear's swipe-dismissable scenes; the first one closes Settings with its own swipe, the app below showing through the translucent window (on Android 11 Wear's scenes leave the first screen to the platform, which has no swipe of its own, checked 15 Dec 2026).
  */
 @Composable
-fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, onFinish: () -> Unit) {
+fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, onFinish: () -> Unit, onPermissionChanged: (Grant) -> Unit = {}) {
     // The hidden network form's security: shared by the form and its picker, WPA2/WPA3 for every new form (SPEC §3.2.5)
     var addSecurity by remember { mutableStateOf(WifiSecurity.PSK) }
     fun go(route: Route) {
@@ -115,7 +131,7 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.Battery> { Root(backStack, it, onFinish) { BatteryScreen(app, ::go) } }
                 entry<Route.BatterySaver> { Root(backStack, it, onFinish) { BatterySaverScreen(app, ::go) } }
                 entry<Route.BatterySaverLevel> { Root(backStack, it, onFinish) { BatterySaverLevelScreen { back() } } }
-                entry<Route.BatteryUsage> { Root(backStack, it, onFinish) { BatteryUsageScreen(app) } }
+                entry<Route.BatteryUsage> { Root(backStack, it, onFinish) { BatteryUsageScreen(app, ::go) } }
                 entry<Route.System> { Root(backStack, it, onFinish) { SystemScreen(app, ::go) } }
                 entry<Route.Language> { Root(backStack, it, onFinish) { LanguageScreen(app) } }
                 entry<Route.DateTime> { Root(backStack, it, onFinish) { DateTimeScreen(::go) } }
@@ -125,6 +141,21 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.TimeZoneCities> { route -> Root(backStack, route, onFinish) { TimeZoneCitiesScreen(app, route.region) { backTo(backStack, Route.DateTime, onFinish) } } }
                 entry<Route.TimeFormat> { Root(backStack, it, onFinish) { TimeFormatScreen(app) { back() } } }
                 entry<Route.Update> { Root(backStack, it, onFinish) { UpdateScreen(app) } }
+                entry<Route.Apps> { Root(backStack, it, onFinish) { AppsScreen(app, ::go) } }
+                entry<Route.Storage> { Root(backStack, it, onFinish) { StorageScreen(app, ::go) } }
+                entry<Route.AppInfo> { route -> Root(backStack, route, onFinish) { AppScreen(app, route.packageName, ::go, onGone = { back() }) } }
+                entry<Route.AppStorage> { route -> Root(backStack, route, onFinish) { AppStorageScreen(app, route.packageName) } }
+                entry<Route.Permissions> { Root(backStack, it, onFinish) { PermissionsScreen(app, ::go) } }
+                entry<Route.PermissionApps> { route -> Root(backStack, route, onFinish) { PermissionAppsScreen(app, route.group, ::go) } }
+                entry<Route.AppPermissions> { route -> Root(backStack, route, onFinish) { AppPermissionsScreen(app, route.packageName, ::go) } }
+                entry<Route.AppPermission> { route -> Root(backStack, route, onFinish) { AppPermissionScreen(app, route.packageName, route.group, onPermissionChanged) } }
+                entry<Route.SpecialAccess> { Root(backStack, it, onFinish) { SpecialAccessScreen(app, ::go) } }
+                entry<Route.Listeners> { Root(backStack, it, onFinish) { ListenersScreen(app) } }
+                entry<Route.DndAccess> { Root(backStack, it, onFinish) { DndAccessScreen(app) } }
+                entry<Route.BatteryOptimization> { Root(backStack, it, onFinish) { BatteryOptimizationScreen(app) } }
+                entry<Route.OpAccessApps> { route -> Root(backStack, route, onFinish) { OpAccessScreen(app, route.access) } }
+                entry<Route.OpAccessApp> { route -> Root(backStack, route, onFinish) { OpAccessAppScreen(app, route.access, route.packageName) } }
+                entry<Route.Location> { Root(backStack, it, onFinish) { LocationScreen(app, ::go) } }
             },
         )
     }

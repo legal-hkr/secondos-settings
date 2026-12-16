@@ -59,6 +59,21 @@ class PairingRequestReceiver : BroadcastReceiver() {
     }
 }
 
+/**
+ * A device's request for the watch's phonebook, messages or SIM (LOGIKA-3 §8; Bluetooth's pairing UI package is Settings, SecondOS's overlay): refused at once – the watch shares none of them (PBAP and MAP are off), and a request left unanswered keeps the device waiting.
+ */
+class AccessRequestReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_CONNECTION_ACCESS_REQUEST) return
+        (context.applicationContext as SettingsApplication).bluetooth.control.refuseAccess(intent)
+    }
+
+    private companion object {
+        /** `BluetoothDevice.ACTION_CONNECTION_ACCESS_REQUEST` (hidden). */
+        const val ACTION_CONNECTION_ACCESS_REQUEST = "android.bluetooth.device.action.CONNECTION_ACCESS_REQUEST"
+    }
+}
+
 /** A pairing's step on screen. */
 private enum class Step { ASK, DONE, FAILED }
 

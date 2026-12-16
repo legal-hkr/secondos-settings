@@ -32,7 +32,7 @@ class SettingsTest {
         assertEquals(Destination.Screen(Route.Dnd), destinationFor(ZEN_SCHEDULE_ACTION, false))
         assertEquals(Destination.Screen(Route.AppNotification("org.example")), destinationFor("android.settings.APP_NOTIFICATION_SETTINGS", false, packageName = "org.example"))
         assertEquals(Destination.Screen(Route.AppNotifications), destinationFor("android.settings.CHANNEL_NOTIFICATION_SETTINGS", false))
-        assertEquals(Destination.Screen(Route.Main), destinationFor("android.settings.LOCATION_SOURCE_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.Location), destinationFor("android.settings.LOCATION_SOURCE_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Main), destinationFor("android.intent.action.MAIN", false))
     }
 

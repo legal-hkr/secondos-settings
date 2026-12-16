@@ -95,6 +95,52 @@
     <uses-permission
         android:name="android.permission.MASTER_CLEAR"
         tools:ignore="ProtectedPermissions" />
+    <!--
+      Stage 3 (LOGIKA-3 §10): apps, permissions, special access, location. As the system uid Settings passes most
+      checks anyway; as AOSP's Settings, it declares what it uses, and the privileged ones are on the privapp list.
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.GET_APP_OPS_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.MANAGE_APP_OPS_MODES"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.FORCE_STOP_PACKAGES"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.DELETE_PACKAGES"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.CLEAR_APP_USER_DATA"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.INTERNAL_DELETE_CACHE_FILES"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.DEVICE_POWER"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.GET_RUNTIME_PERMISSIONS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.GRANT_RUNTIME_PERMISSIONS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.REVOKE_RUNTIME_PERMISSIONS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.OBSERVE_GRANT_REVOKE_PERMISSIONS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.KILL_UID"
+        tools:ignore="ProtectedPermissions" />
     <!-- System's "Zasilanie": the launcher's power menu (signature, SPEC §9 #7) -->
     <uses-permission android:name="sh.hnet.watch.launcher.permission.POWER_MENU" />
 
@@ -132,7 +178,7 @@
                 <action android:name="android.settings.MANAGE_APPLICATIONS_SETTINGS" />
                 <action android:name="android.settings.APP_NOTIFICATION_SETTINGS" />
                 <action android:name="android.settings.CHANNEL_NOTIFICATION_SETTINGS" />
-                <action android:name="android.settings.NOTIFICATION_LISTENER_SETTINGS" />
+                <action android:name="android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS" />
                 <action android:name="android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS" />
                 <action android:name="android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS" />
                 <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS" />
@@ -146,19 +192,101 @@
                 <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
                 <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
                 <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
+                <!-- Stage 3 (LOGIKA-3 §9) -->
+                <action android:name="android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS" />
+                <action android:name="android.settings.INTERNAL_STORAGE_SETTINGS" />
+                <action android:name="android.settings.MEMORY_CARD_SETTINGS" />
+                <action android:name="android.intent.action.MANAGE_PACKAGE_STORAGE" />
+                <action android:name="android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS" />
+                <action android:name="android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION" />
+                <!-- SystemUI's battery saver notification, by AOSP Settings' action -->
+                <action android:name="com.android.settings.BATTERY_SAVER_SCHEDULE_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- The same actions with an app's package (an app's details, its battery exemption, its install permission). BatteryLife is Play's policy for apps that ask; Settings answers the request (SPEC §3.12) -->
+        </activity>
+
+        <!--
+          One app's page for an app that waits for the answer (LOGIKA-3 §9): not single-task, so the caller gets
+          RESULT_OK (Android's installer goes on with an install only then). Its own task when started as one.
+        -->
+        <activity
+            android:name=".AppAccessActivity"
+            android:exported="true"
+            android:taskAffinity="">
             <intent-filter android:priority="1">
                 <action android:name="android.settings.APPLICATION_DETAILS_SETTINGS" />
+                <action android:name="android.intent.action.AUTO_REVOKE_PERMISSIONS" />
+                <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS" />
+                <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
+                <action android:name="android.settings.USAGE_ACCESS_SETTINGS" />
+                <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
+                <action android:name="android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION" />
+                <action android:name="android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          The permission pages PermissionController's own screens would show (LOGIKA-3 §4): above its priority 1, for
+          the senders it accepts (GRANT_RUNTIME_PERMISSIONS: the permission request, its notifications). Never
+          MANAGE_PERMISSIONS: Android allows exactly one permission manager.
+        -->
+        <activity-alias
+            android:name=".AppPermissionsActivity"
+            android:exported="true"
+            android:permission="android.permission.GRANT_RUNTIME_PERMISSIONS"
+            android:targetActivity=".AppAccessActivity">
+            <intent-filter android:priority="2">
+                <action android:name="android.intent.action.MANAGE_APP_PERMISSIONS" />
+                <action android:name="android.intent.action.MANAGE_APP_PERMISSION" />
+                <action android:name="android.intent.action.MANAGE_PERMISSION_APPS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- An app's battery exemption request (SPEC §3.12); BatteryLife is Play's policy for apps that ask, Settings answers -->
+        <activity
+            android:name=".dialogs.BatteryExemptionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Settings.Dialog">
+            <intent-filter android:priority="1">
                 <action
                     android:name="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
                     tools:ignore="BatteryLife" />
-                <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
-                <action android:name="android.settings.action.MANAGE_WRITE_SETTINGS" />
-                <action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="package" />
+            </intent-filter>
+        </activity>
+
+        <!-- An app's request for a particular Wi-Fi network: Android's Wi-Fi service starts AOSP Settings' action (LOGIKA-3 §8) -->
+        <activity
+            android:name=".dialogs.NetworkRequestActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.NETWORK_SETTINGS"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="com.android.settings.wifi.action.NETWORK_REQUEST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Android's "no internet" prompts: ConnectivityService opens this class of the Settings package by name, with netId: data (LOGIKA-3 §8) -->
+        <activity
+            android:name=".wifi.WifiNoInternetDialog"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.NETWORK_STACK"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Settings.Dialog">
+            <intent-filter>
+                <action android:name="android.net.conn.PROMPT_UNVALIDATED" />
+                <action android:name="android.net.conn.PROMPT_PARTIAL_CONNECTIVITY" />
+                <action android:name="android.net.conn.PROMPT_LOST_VALIDATION" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -176,6 +304,16 @@
         </activity>
 
         <!-- The system dialogs (SPEC §3.12): over whatever is on screen, finished back to it -->
+        <!-- A device's request for the phonebook, messages or SIM, sent to the pairing UI package (Bluetooth's overlay): refused (LOGIKA-3 §8) -->
+        <receiver
+            android:name=".bluetooth.AccessRequestReceiver"
+            android:exported="true"
+            android:permission="android.permission.BLUETOOTH_ADMIN">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.CONNECTION_ACCESS_REQUEST" />
+            </intent-filter>
+        </receiver>
+
         <activity
             android:name=".bluetooth.BluetoothPairingActivity"
             android:excludeFromRecents="true"

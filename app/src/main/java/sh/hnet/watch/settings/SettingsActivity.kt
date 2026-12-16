@@ -26,6 +26,8 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (backStack.isEmpty() && !open(intent, fresh = true)) return
         val app = application as SettingsApplication
+        // Every Settings screen hides other apps' overlays, as AOSP's (`HideNonSystemOverlayMixin`): no switch can be tapjacked
+        app.platform.hideOverlays(window)
         setContent {
             SettingsTheme {
                 SettingsNav(backStack = backStack, app = app, onFinish = ::finish)

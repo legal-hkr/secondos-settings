@@ -243,7 +243,7 @@ private data class UsageRow(val key: String, val label: String, val packageName:
 
 /** Since the last charge (SPEC §3.6): the screen, the apps, the system, by share; under 1% left out. */
 @Composable
-fun BatteryUsageScreen(app: SettingsApplication) {
+fun BatteryUsageScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val screen = stringResource(R.string.label_screen)
     val system = stringResource(R.string.title_system)
@@ -274,8 +274,7 @@ fun BatteryUsageScreen(app: SettingsApplication) {
         items(list.orEmpty(), key = { it.key }) { row ->
             val value = percent.format(row.percent / 100)
             if (row.packageName != null) {
-                // Stage 3 opens the app's page from here
-                NavRow(row.label, spec, onClick = {}, value = value, labelLines = 2, iconContent = { AppIcon(row.packageName) { app.apps.icon(row.packageName) } })
+                NavRow(row.label, spec, onClick = { go(Route.AppInfo(row.packageName)) }, value = value, labelLines = 2, iconContent = { AppIcon(row.packageName) { app.apps.icon(row.packageName) } })
             } else {
                 NavRow(row.label, spec, onClick = {}, value = value, icon = row.symbol)
             }

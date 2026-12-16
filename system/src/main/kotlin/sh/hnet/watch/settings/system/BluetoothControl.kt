@@ -1,5 +1,6 @@
 package sh.hnet.watch.settings.system
 
+import android.Manifest
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothClass
@@ -9,6 +10,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.content.Intent
+import android.os.UserHandle
 import java.util.UUID
 
 /** What a device is, for its icon (SPEC §3.2.7): from its Bluetooth class. */
@@ -171,6 +173,20 @@ class BluetoothControl(private val context: Context) {
     private fun device(address: String): BluetoothDevice? = adapter?.takeIf { BluetoothAdapter.checkBluetoothAddress(address) }?.getRemoteDevice(address)
 
     private fun itemOf(device: BluetoothDevice): BluetoothItem = BluetoothItem(device.address, device.alias ?: device.name ?: device.address, kindOf(device.bluetoothClass))
+
+    /**
+     * Refuses a device's request for the watch's phonebook, messages or SIM (Bluetooth's `ACTION_CONNECTION_ACCESS_REQUEST`, sent to the pairing UI package, SecondOS's overlay): the watch shares none, and an unanswered request leaves the device waiting (a headset's AT+CPBR, review). The reply AOSP's `BluetoothPermissionRequest` sends, to the component that asked.
+     */
+    fun refuseAccess(request: Intent) {
+        val reply = Intent(BluetoothDevice.ACTION_CONNECTION_ACCESS_REPLY)
+            .putExtra(BluetoothDevice.EXTRA_CONNECTION_ACCESS_RESULT, BluetoothDevice.CONNECTION_ACCESS_NO)
+            .putExtra(BluetoothDevice.EXTRA_DEVICE, request.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE))
+            .putExtra(BluetoothDevice.EXTRA_ACCESS_REQUEST_TYPE, request.getIntExtra(BluetoothDevice.EXTRA_ACCESS_REQUEST_TYPE, 0))
+        val packageName = request.getStringExtra(BluetoothDevice.EXTRA_PACKAGE_NAME)
+        val className = request.getStringExtra(BluetoothDevice.EXTRA_CLASS_NAME)
+        if (packageName != null && className != null) reply.setClassName(packageName, className)
+        context.sendBroadcastAsUser(reply, UserHandle.CURRENT, Manifest.permission.BLUETOOTH_ADMIN)
+    }
 
     companion object {
         /** The device a Bluetooth broadcast is about. */

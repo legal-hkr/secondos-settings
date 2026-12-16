@@ -3,9 +3,13 @@ package sh.hnet.watch.settings.system
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.ScanResult
 import android.net.wifi.SupplicantState
 import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiManager
+import java.util.concurrent.Executor
 
 /** How a network is secured, as far as Settings deals with it (SPEC §3.2.1, §3.2.5). */
 enum class WifiSecurity {
@@ -80,7 +84,10 @@ class WifiControl(context: Context) {
     /** The last scan's access points with a name. */
     fun scanned(): List<ScannedNetwork> = wifi.scanResults.orEmpty()
         .filter { !it.SSID.isNullOrEmpty() }
-        .map { ScannedNetwork(it.SSID, it.level, signal(it.level), it.frequency, WifiSecurity.fromCapabilities(it.capabilities.orEmpty())) }
+        .map(::scannedNetwork)
+
+    /** An access point as Settings lists it. */
+    fun scannedNetwork(result: ScanResult) = ScannedNetwork(result.SSID, result.level, signal(result.level), result.frequency, WifiSecurity.fromCapabilities(result.capabilities.orEmpty()))
 
     /**
      * The saved networks with their state (selection status, MAC choice: `NETWORK_SETTINGS` gets them), their passwords masked – Settings never needs them back (SPEC §3.2.2), so it doesn't read them (review: not `getPrivilegedConfiguredNetworks`).
@@ -109,33 +116,34 @@ class WifiControl(context: Context) {
 
     /** Joins a new network with [password] (null for open ones), saving it; [hidden] for a network that doesn't announce its name. [done] gets whether Android took the request. */
     fun connect(ssid: String, security: WifiSecurity, password: String?, hidden: Boolean, done: (Boolean) -> Unit) {
-        val config = WifiConfiguration().apply {
-            SSID = quote(ssid)
-            hiddenSSID = hidden
-            setSecurityParams(
-                when (security) {
-                    WifiSecurity.OPEN -> WifiConfiguration.SECURITY_TYPE_OPEN
-                    WifiSecurity.OWE -> WifiConfiguration.SECURITY_TYPE_OWE
-                    WifiSecurity.WEP -> WifiConfiguration.SECURITY_TYPE_WEP
-                    // WPA2, and the WPA2/WPA3 transition: Android 11 moves a PSK network to SAE when the access point offers it
-                    WifiSecurity.PSK -> WifiConfiguration.SECURITY_TYPE_PSK
-                    WifiSecurity.SAE -> WifiConfiguration.SECURITY_TYPE_SAE
-                    WifiSecurity.EAP -> WifiConfiguration.SECURITY_TYPE_EAP
-                },
-            )
-            if (password != null) {
-                when (security) {
-                    WifiSecurity.PSK, WifiSecurity.SAE -> preSharedKey = quote(password)
-                    WifiSecurity.WEP -> {
-                        // A WEP key in hexadecimal (10, 26 or 58 digits) goes as is, any other as text
-                        wepKeys[0] = if (password.length in setOf(10, 26, 58) && password.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) password else quote(password)
-                        wepTxKeyIndex = 0
-                    }
-                    else -> Unit
+        wifi.connect(config(ssid, security, password, hidden), listener(done))
+    }
+
+    private fun config(ssid: String, security: WifiSecurity, password: String?, hidden: Boolean) = WifiConfiguration().apply {
+        SSID = quote(ssid)
+        hiddenSSID = hidden
+        setSecurityParams(
+            when (security) {
+                WifiSecurity.OPEN -> WifiConfiguration.SECURITY_TYPE_OPEN
+                WifiSecurity.OWE -> WifiConfiguration.SECURITY_TYPE_OWE
+                WifiSecurity.WEP -> WifiConfiguration.SECURITY_TYPE_WEP
+                // WPA2, and the WPA2/WPA3 transition: Android 11 moves a PSK network to SAE when the access point offers it
+                WifiSecurity.PSK -> WifiConfiguration.SECURITY_TYPE_PSK
+                WifiSecurity.SAE -> WifiConfiguration.SECURITY_TYPE_SAE
+                WifiSecurity.EAP -> WifiConfiguration.SECURITY_TYPE_EAP
+            },
+        )
+        if (password != null) {
+            when (security) {
+                WifiSecurity.PSK, WifiSecurity.SAE -> preSharedKey = quote(password)
+                WifiSecurity.WEP -> {
+                    // A WEP key in hexadecimal (10, 26 or 58 digits) goes as is, any other as text
+                    wepKeys[0] = if (password.length in setOf(10, 26, 58) && password.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) password else quote(password)
+                    wepTxKeyIndex = 0
                 }
+                else -> Unit
             }
         }
-        wifi.connect(config, listener(done))
     }
 
     /** Joins a saved network. */
@@ -149,16 +157,62 @@ class WifiControl(context: Context) {
 
     /** The MAC address the network sees: a random one (Android 11's default) or the device's; saved, then the network is joined again. */
     fun setRandomMac(networkId: Int, random: Boolean, done: (Boolean) -> Unit) {
-        // The masked password is left as it is by save() (WifiConfigManager keeps the stored one)
-        val config = wifi.configuredNetworks.orEmpty().firstOrNull { it.networkId == networkId } ?: return done(false)
-        config.macRandomizationSetting = if (random) WifiConfiguration.RANDOMIZATION_PERSISTENT else WifiConfiguration.RANDOMIZATION_NONE
-        wifi.save(config, listener { saved -> if (saved) connect(networkId, done) else done(false) })
+    // The masked password is left as it is by save() (WifiConfigManager keeps the stored one)
+    val config = wifi.configuredNetworks.orEmpty().firstOrNull { it.networkId == networkId } ?: return done(false)
+    config.macRandomizationSetting = if (random) WifiConfiguration.RANDOMIZATION_PERSISTENT else WifiConfiguration.RANDOMIZATION_NONE
+    wifi.save(config, listener { saved -> if (saved) connect(networkId, done) else done(false) })
     }
 
-    /** Opens the system's sign-in page for a network with a captive portal (hidden API, `NETWORK_SETTINGS`; until our sign-in app). */
+    /** Opens the sign-in app for a network with a captive portal (hidden API, `NETWORK_SETTINGS`): Android starts it (`ACTION_CAPTIVE_PORTAL_SIGN_IN`), with the portal's binder. */
     fun openSignIn(network: Network) {
         connectivity.startCaptivePortalApp(network)
     }
+
+    /**
+     * Follows an app's request for a particular network (`WifiNetworkSpecifier`): Android asks the system's Settings to let the user choose among the networks that match (`WifiNetworkFactory`, the action of AOSP's `NetworkRequestDialogActivity`). [matches] gets them, and the user's choice goes back through it.
+     */
+    fun followNetworkRequest(listener: NetworkRequestListener, executor: Executor): NetworkRequestSession {
+        val matches = NetworkRequestMatches(listener, ::scannedNetwork)
+        wifi.registerNetworkRequestMatchCallback(executor, matches)
+        // A choice is given as the network's name and security: Android takes the credentials from the app's request
+        return NetworkRequestSession(
+            select = { matches.select(config(it.ssid, it.security, password = null, hidden = false)) },
+            reject = matches::reject,
+            stop = { wifi.unregisterNetworkRequestMatchCallback(matches) },
+        )
+    }
+
+    /** The network of ConnectivityService's "no internet" prompts (`netId:` data; hidden constructor, as AOSP's `WifiNoInternetDialog`). */
+    fun network(netId: Int): Network = Network(netId)
+
+    /** The Wi-Fi name of [network], or null when it isn't Wi-Fi or is gone. */
+    fun ssidOf(network: Network): String? = connectivity.getNetworkCapabilities(network)?.ssid?.let(::unquote)
+
+    /**
+     * Follows [network] while a "no internet" question is open, as AOSP's dialog: [onSettled] when it is lost or validates (the question no longer applies). A request for every network (`clearCapabilities`, hidden on Android 11). Gives what stops following.
+     */
+    fun followNetwork(network: Network, onSettled: () -> Unit): () -> Unit {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(lost: Network) {
+                if (lost == network) onSettled()
+            }
+
+            override fun onCapabilitiesChanged(changed: Network, capabilities: NetworkCapabilities) {
+                if (changed == network && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) onSettled()
+            }
+        }
+        connectivity.registerNetworkCallback(NetworkRequest.Builder().clearCapabilities().build(), callback)
+        return { connectivity.unregisterNetworkCallback(callback) }
+    }
+
+    /** Keeps (or drops) a network that has no internet, for this connection (`NETWORK_SETTINGS`). */
+    fun acceptUnvalidated(network: Network, accept: Boolean) = connectivity.setAcceptUnvalidated(network, accept, false)
+
+    /** Keeps (or drops) a network with limited internet, for this connection. */
+    fun acceptPartialConnectivity(network: Network, accept: Boolean) = connectivity.setAcceptPartialConnectivity(network, accept, false)
+
+    /** Stops preferring a network that lost its internet. */
+    fun avoidUnvalidated(network: Network) = connectivity.setAvoidUnvalidated(network)
 
     /** 0 (weak) to 3 (excellent), from Android's own levels. */
     private fun signal(rssi: Int): Int {
@@ -195,4 +249,42 @@ class WifiActionListener(private val done: (Boolean) -> Unit) : WifiManager.Acti
     override fun onSuccess() = done(true)
 
     override fun onFailure(reason: Int) = done(false)
+}
+
+/** What Settings hears of an app's network request: the networks that match, Android giving up, and how the chosen one went. */
+interface NetworkRequestListener {
+    fun onMatches(networks: List<ScannedNetwork>)
+    fun onAbort()
+    fun onConnected(success: Boolean)
+}
+
+/** An app's network request being followed: answer it with [select] or [reject], and [stop] following when the screen goes. */
+class NetworkRequestSession(val select: (ScannedNetwork) -> Boolean, val reject: () -> Unit, val stop: () -> Unit)
+
+/**
+ * Android's side of an app's network request (`WifiManager.NetworkRequestMatchCallback`, system API): a named class kept as it is by the app's R8 rules, like [WifiActionListener]. The choice goes back with [select], or the request is refused with [reject].
+ */
+// WifiConfiguration is how Android 11 names a network here (deprecated for apps from API 29; this system API has nothing else)
+@Suppress("DEPRECATION")
+class NetworkRequestMatches(private val listener: NetworkRequestListener, private val toNetwork: (ScanResult) -> ScannedNetwork) : WifiManager.NetworkRequestMatchCallback {
+    private var selection: WifiManager.NetworkRequestUserSelectionCallback? = null
+
+    override fun onUserSelectionCallbackRegistration(userSelectionCallback: WifiManager.NetworkRequestUserSelectionCallback) {
+        selection = userSelectionCallback
+    }
+
+    override fun onAbort() = listener.onAbort()
+
+    override fun onMatch(scanResults: List<ScanResult>) = listener.onMatches(scanResults.map(toNetwork).distinctBy { it.ssid })
+
+    override fun onUserSelectionConnectSuccess(wifiConfiguration: WifiConfiguration) = listener.onConnected(true)
+
+    override fun onUserSelectionConnectFailure(wifiConfiguration: WifiConfiguration) = listener.onConnected(false)
+
+    /** False when Android hasn't given a way to answer yet. */
+    fun select(config: WifiConfiguration): Boolean = selection?.let { it.select(config); true } ?: false
+
+    fun reject() {
+        selection?.reject()
+    }
 }

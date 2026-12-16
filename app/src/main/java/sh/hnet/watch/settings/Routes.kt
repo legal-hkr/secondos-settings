@@ -1,6 +1,7 @@
 package sh.hnet.watch.settings
 
 import sh.hnet.watch.settings.notifications.VibrationKind
+import sh.hnet.watch.settings.system.OpAccess
 import sh.hnet.watch.settings.system.WifiSecurity
 
 /** Settings' screens (SPEC §3): the back stack's keys. */
@@ -51,6 +52,21 @@ sealed interface Route {
     data class TimeZoneCities(val region: String) : Route
     data object TimeFormat : Route
     data object Update : Route
+    data object Apps : Route
+    data object Storage : Route
+    data class AppInfo(val packageName: String) : Route
+    data class AppStorage(val packageName: String) : Route
+    data object Permissions : Route
+    data class PermissionApps(val group: String) : Route
+    data class AppPermissions(val packageName: String) : Route
+    data class AppPermission(val packageName: String, val group: String) : Route
+    data object SpecialAccess : Route
+    data object Listeners : Route
+    data object DndAccess : Route
+    data object BatteryOptimization : Route
+    data class OpAccessApps(val access: OpAccess) : Route
+    data class OpAccessApp(val access: OpAccess, val packageName: String) : Route
+    data object Location : Route
 }
 
 /** Where an intent of Android's (SPEC §5, LOGIKA §11, §17) leads: a screen, or the keyboard's own options. */
@@ -60,15 +76,15 @@ sealed interface Destination {
 }
 
 /**
- * The screen for [action] (`android.settings.*`, SPEC §5): the built screens, the keyboard's options, and the main list for every other action until its screen exists (AOSP's Settings is gone, LOGIKA-1 §17). Developer options only while they are on. [packageName]: the app an app's notification settings are for, when installed (else the list of apps); [ruleId]: the Do not disturb schedule Android opens through its rule's configuration activity.
+ * The screen for [action] (`android.settings.*`, SPEC §5, LOGIKA-3 §9): the built screens, the keyboard's options, and the main list for every other action. Developer options only while they are on. [packageName]: the app the intent is about when installed (its `package:` data or extra), else the list it belongs to; [ruleId]: the Do not disturb schedule; [group]: the permission group of a permission page.
  */
-fun destinationFor(action: String?, developerEnabled: Boolean, packageName: String? = null, ruleId: String? = null): Destination = when (action) {
+fun destinationFor(action: String?, developerEnabled: Boolean, packageName: String? = null, ruleId: String? = null, group: String? = null): Destination = when (action) {
     "android.settings.WIFI_SETTINGS", "android.settings.WIRELESS_SETTINGS" -> Destination.Screen(Route.Wifi)
     "android.settings.BLUETOOTH_SETTINGS" -> Destination.Screen(Route.Bluetooth)
     "android.settings.DISPLAY_SETTINGS" -> Destination.Screen(Route.Display)
     "android.settings.DATE_SETTINGS" -> Destination.Screen(Route.DateTime)
     "android.settings.LOCALE_SETTINGS" -> Destination.Screen(Route.Language)
-    "android.settings.BATTERY_SAVER_SETTINGS" -> Destination.Screen(Route.BatterySaver)
+    "android.settings.BATTERY_SAVER_SETTINGS", BATTERY_SAVER_SCHEDULE_ACTION -> Destination.Screen(Route.BatterySaver)
     "android.settings.ZEN_MODE_PRIORITY_SETTINGS" -> Destination.Screen(Route.DndExceptions)
     ZEN_SCHEDULE_ACTION -> Destination.Screen(ruleId?.let(Route::DndSchedule) ?: Route.Dnd)
     "android.settings.APP_NOTIFICATION_SETTINGS", "android.settings.CHANNEL_NOTIFICATION_SETTINGS" ->
@@ -76,8 +92,32 @@ fun destinationFor(action: String?, developerEnabled: Boolean, packageName: Stri
     "android.settings.DEVICE_INFO_SETTINGS" -> Destination.Screen(Route.About)
     "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" -> Destination.Screen(if (developerEnabled) Route.Developer else Route.Main)
     "android.settings.INPUT_METHOD_SETTINGS" -> Destination.KeyboardOptions
+    "android.settings.LOCATION_SOURCE_SETTINGS" -> Destination.Screen(Route.Location)
+    "android.settings.APPLICATION_SETTINGS", "android.settings.MANAGE_APPLICATIONS_SETTINGS", "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS" -> Destination.Screen(Route.Apps)
+    "android.settings.APPLICATION_DETAILS_SETTINGS" -> Destination.Screen(packageName?.let(Route::AppInfo) ?: Route.Apps)
+    "android.settings.INTERNAL_STORAGE_SETTINGS", "android.settings.MEMORY_CARD_SETTINGS", "android.intent.action.MANAGE_PACKAGE_STORAGE" -> Destination.Screen(Route.Storage)
+    "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS", "android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS" -> Destination.Screen(Route.Listeners)
+    "android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS", "android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS" -> Destination.Screen(Route.DndAccess)
+    "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" -> Destination.Screen(Route.BatteryOptimization)
+    // Android 11 opens the list for overlays even with a package (AOSP's OverlaySettingsActivity)
+    "android.settings.action.MANAGE_OVERLAY_PERMISSION" -> Destination.Screen(Route.OpAccessApps(OpAccess.OVERLAY))
+    "android.settings.action.MANAGE_WRITE_SETTINGS" -> access(OpAccess.WRITE_SETTINGS, packageName)
+    "android.settings.USAGE_ACCESS_SETTINGS" -> access(OpAccess.USAGE, packageName)
+    "android.settings.MANAGE_UNKNOWN_APP_SOURCES" -> access(OpAccess.INSTALL, packageName)
+    "android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION", "android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION" -> access(OpAccess.ALL_FILES, packageName)
+    "android.intent.action.MANAGE_APP_PERMISSIONS", "android.intent.action.AUTO_REVOKE_PERMISSIONS" -> Destination.Screen(packageName?.let(Route::AppPermissions) ?: Route.Permissions)
+    "android.intent.action.MANAGE_APP_PERMISSION" -> Destination.Screen(
+        when {
+            packageName != null && group != null -> Route.AppPermission(packageName, group)
+            packageName != null -> Route.AppPermissions(packageName)
+            else -> Route.Permissions
+        },
+    )
+    "android.intent.action.MANAGE_PERMISSION_APPS" -> Destination.Screen(group?.let(Route::PermissionApps) ?: Route.Permissions)
     else -> Destination.Screen(Route.Main)
 }
+
+private fun access(access: OpAccess, packageName: String?) = Destination.Screen(packageName?.let { Route.OpAccessApp(access, it) } ?: Route.OpAccessApps(access))
 
 /** The actions Settings answers (SPEC §5; LOGIKA-1 §17, LOGIKA-2 §3); the manifest lists the same. */
 val SETTINGS_ACTIONS = listOf(
@@ -93,7 +133,7 @@ val SETTINGS_ACTIONS = listOf(
     "android.settings.LOCATION_SOURCE_SETTINGS",
     "android.settings.APPLICATION_SETTINGS",
     "android.settings.MANAGE_APPLICATIONS_SETTINGS",
-    "android.settings.NOTIFICATION_LISTENER_SETTINGS",
+    "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS",
     "android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS",
     "android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS",
     "android.settings.action.MANAGE_WRITE_SETTINGS",
@@ -108,7 +148,33 @@ val SETTINGS_ACTIONS = listOf(
     "android.settings.DEVICE_INFO_SETTINGS",
     "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
     "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
+    "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS",
+    "android.settings.INTERNAL_STORAGE_SETTINGS",
+    "android.settings.MEMORY_CARD_SETTINGS",
+    "android.intent.action.MANAGE_PACKAGE_STORAGE",
+    "android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS",
+    "android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION",
+    BATTERY_SAVER_SCHEDULE_ACTION,
 )
+
+/**
+ * The actions of one app's page that other apps start for a result (LOGIKA-3 §9): `AppAccessActivity` answers them, not the single-task `SettingsActivity` (a caller waiting for a result would get "cancelled" at once). With `package:` data, or for the permission pages the package as an extra; the manifest lists the same.
+ */
+val APP_ACCESS_ACTIONS = listOf(
+    "android.settings.APPLICATION_DETAILS_SETTINGS",
+    "android.settings.action.MANAGE_WRITE_SETTINGS",
+    "android.settings.USAGE_ACCESS_SETTINGS",
+    "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
+    "android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+    "android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS",
+    "android.intent.action.MANAGE_APP_PERMISSIONS",
+    "android.intent.action.MANAGE_APP_PERMISSION",
+    "android.intent.action.MANAGE_PERMISSION_APPS",
+    "android.intent.action.AUTO_REVOKE_PERMISSIONS",
+)
+
+/** SystemUI's battery saver notification asks for the schedule by this action of AOSP's Settings (`PowerNotificationWarnings`). */
+const val BATTERY_SAVER_SCHEDULE_ACTION = "com.android.settings.BATTERY_SAVER_SCHEDULE_SETTINGS"
 
 /**
  * A Do not disturb schedule's page, by the action AOSP's own schedule page had, with the rule's id (`NotificationManager.EXTRA_AUTOMATIC_RULE_ID`). Settings' schedules are Android's own rules (system uid, LOGIKA-3 §0), so on the watch only Settings itself lists them and nothing else opens it today.
