@@ -1,6 +1,7 @@
 package sh.hnet.watch.settings.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -42,6 +43,9 @@ import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.compose.ui.res.stringResource
+import sh.hnet.watch.settings.R
+import sh.hnet.watch.settings.state.SwitchState
 
 /**
  * A screen of Settings (SPEC §2): black, `TimeText`, the header (two lines at most, centred), then the rows; [edgeButton] at the bottom when the screen has one.
@@ -145,6 +149,16 @@ fun TransformingLazyColumnItemScope.NavRow(
         },
     )
 }
+
+/** A radio switch's value: "Włączanie…"/"Wyłączanie…" while Android carries a change out ([SwitchState]), else on or off. */
+@Composable
+fun switchValue(switch: SwitchState, @StringRes on: Int, @StringRes off: Int): String = stringResource(
+    when {
+        switch.busy -> if (switch.on) R.string.label_turning_on else R.string.label_turning_off
+        switch.on -> on
+        else -> off
+    },
+)
 
 /** An on/off row (SPEC §2.2): `SwitchButton`. */
 @Composable

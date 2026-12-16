@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.map
+import sh.hnet.watch.settings.state.PendingSwitch
+import sh.hnet.watch.settings.state.SwitchState
 import sh.hnet.watch.settings.state.broadcasts
 import sh.hnet.watch.settings.system.BluetoothControl
 import sh.hnet.watch.settings.system.BluetoothItem
@@ -23,9 +25,9 @@ import sh.hnet.watch.settings.system.BluetoothItem
 data class PairedDevice(val item: BluetoothItem, val connected: Boolean, val battery: Int?)
 
 /** Bluetooth as the screens show it. */
-data class BluetoothState(val enabled: Boolean, val name: String, val paired: List<PairedDevice>, val discovering: Boolean) {
+data class BluetoothState(val enabled: Boolean, val name: String, val paired: List<PairedDevice>, val discovering: Boolean, val switch: SwitchState) {
     companion object {
-        val Initial = BluetoothState(false, "", emptyList(), false)
+        val Initial = BluetoothState(false, "", emptyList(), false, SwitchState(on = false, busy = false))
     }
 }
 
@@ -35,6 +37,7 @@ data class BluetoothState(val enabled: Boolean, val name: String, val paired: Li
 class BluetoothRepository(context: Context, val control: BluetoothControl, scope: CoroutineScope) {
     private val app = context.applicationContext
     private val _found = MutableStateFlow<List<BluetoothItem>>(emptyList())
+    private val power = PendingSwitch(scope, SWITCH_TIMEOUT_MS)
 
     /** Named devices discovery found since it started, not paired (SPEC §3.2.7). */
     val found: StateFlow<List<BluetoothItem>> = _found.asStateFlow()
@@ -57,6 +60,8 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
         ).map { intent ->
             when (intent.action) {
                 BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                    val turning = setOf(BluetoothAdapter.STATE_TURNING_ON, BluetoothAdapter.STATE_TURNING_OFF)
+                    if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) in turning || intent.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) in turning) power.began()
                     // On again: a name given while it was off
                     if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) {
                         pendingName?.let { control.name = it }
@@ -78,20 +83,24 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
             }
         }.onStart { emit(Unit) },
         _found,
-    ) { _, _ -> snapshot() }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), BluetoothState.Initial)
+        power.target,
+    ) { _, _, power -> snapshot(power) }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), BluetoothState.Initial)
 
-    private fun snapshot(): BluetoothState {
+    private fun snapshot(powerTarget: Boolean?): BluetoothState {
         val enabled = control.enabled
+        val changingTo = control.changingTo
+        power.report(if (changingTo != null) null else enabled)
         val paired = if (enabled) {
             control.bonded().map { PairedDevice(it, control.isConnected(it.address), control.battery(it.address)) }
         } else {
             emptyList()
         }
-        return BluetoothState(enabled, control.name, paired, enabled && control.discovering)
+        return BluetoothState(enabled, control.name, paired, enabled && control.discovering, SwitchState.of(enabled, changingTo, powerTarget))
     }
 
     fun setEnabled(on: Boolean) {
-        control.setEnabled(on)
+        power.ask(on)
+        if (!control.setEnabled(on)) power.drop()
     }
 
     /**
@@ -117,6 +126,9 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
 
     private companion object {
         const val STOP_MS = 5_000L
+
+        /** Bluetooth turns on or off within seconds; a change that never began is given up after this. */
+        const val SWITCH_TIMEOUT_MS = 20_000L
 
         /** `BluetoothDevice.ACTION_ALIAS_CHANGED` (system API on Android 11). */
         const val ACTION_ALIAS_CHANGED = "android.bluetooth.device.action.ALIAS_CHANGED"

@@ -35,6 +35,7 @@ import sh.hnet.watch.settings.ui.NavRow
 import sh.hnet.watch.settings.ui.SettingsList
 import sh.hnet.watch.settings.ui.StaticLine
 import sh.hnet.watch.settings.ui.SwitchRow
+import sh.hnet.watch.settings.ui.switchValue
 import sh.hnet.watch.settings.ui.TextEntrySpec
 import sh.hnet.watch.settings.ui.TextEntryState
 
@@ -55,7 +56,7 @@ fun BluetoothScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val devices = state.paired.sortedWith(compareByDescending<PairedDevice> { it.connected }.thenComparator { a, b -> collator.compare(a.item.name, b.item.name) })
     SettingsList(stringResource(R.string.title_bluetooth)) { spec ->
         item {
-            SwitchRow(stringResource(R.string.title_bluetooth), state.enabled, app.bluetooth::setEnabled, spec, value = stringResource(if (state.enabled) R.string.state_on_m else R.string.state_off_m))
+            SwitchRow(stringResource(R.string.title_bluetooth), state.switch.on, app.bluetooth::setEnabled, spec, value = switchValue(state.switch, R.string.state_on_m, R.string.state_off_m), enabled = !state.switch.busy)
         }
         if (!state.enabled) return@SettingsList
         items(devices, key = { it.item.address }) { device ->

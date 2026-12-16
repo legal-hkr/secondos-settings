@@ -58,6 +58,7 @@ import sh.hnet.watch.settings.ui.StaticLine
 import sh.hnet.watch.settings.ui.SuccessPopup
 import sh.hnet.watch.settings.ui.SwitchRow
 import sh.hnet.watch.settings.ui.swipeRow
+import sh.hnet.watch.settings.ui.switchValue
 import sh.hnet.watch.settings.ui.TextEntrySpec
 import sh.hnet.watch.settings.ui.TextEntryState
 
@@ -77,7 +78,7 @@ fun WifiScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val entries = state.entries()
     SettingsList(stringResource(R.string.title_wifi)) { spec ->
         item {
-            SwitchRow(stringResource(R.string.title_wifi), state.enabled, app.wifi::setEnabled, spec, value = stringResource(if (state.enabled) R.string.state_on_n else R.string.state_off_n))
+            SwitchRow(stringResource(R.string.title_wifi), state.switch.on, app.wifi::setEnabled, spec, value = switchValue(state.switch, R.string.state_on_n, R.string.state_off_n), enabled = !state.switch.busy)
         }
         if (state.enabled) {
             items(entries, key = { it.key }) { entry ->

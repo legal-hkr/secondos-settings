@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import sh.hnet.watch.settings.state.PendingSwitch
+import sh.hnet.watch.settings.state.SwitchState
 import sh.hnet.watch.settings.state.broadcasts
 import sh.hnet.watch.settings.system.SavedNetwork
 import sh.hnet.watch.settings.system.ScannedNetwork
@@ -39,11 +41,13 @@ data class WifiState(
     val connection: Connection,
     val network: Network?,
     val ip: String?,
+    /** The switch: turning on or off shows at once (owner's test). */
+    val switch: SwitchState,
 ) {
     fun entries(withOutOfRange: Boolean = false): List<WifiEntry> = buildWifiList(scanned, saved, link, connection, withOutOfRange)
 
     companion object {
-        val Initial = WifiState(false, false, emptyList(), emptyList(), null, Connection(false, false, false, false), null, null)
+        val Initial = WifiState(false, false, emptyList(), emptyList(), null, Connection(false, false, false, false), null, null, SwitchState(on = false, busy = false))
     }
 }
 
@@ -53,6 +57,7 @@ data class WifiState(
 class WifiRepository(context: Context, val control: WifiControl, private val scope: CoroutineScope) {
     private val app = context.applicationContext
     private val scanning = MutableStateFlow(false)
+    private val power = PendingSwitch(scope, SWITCH_TIMEOUT_MS)
 
     private data class Net(val network: Network?, val caps: NetworkCapabilities?, val ip: String?, val since: Long)
 
@@ -105,14 +110,23 @@ class WifiRepository(context: Context, val control: WifiControl, private val sco
                 WifiManager.RSSI_CHANGED_ACTION,
                 control.configuredChangedAction,
             ).map { intent ->
-                if (intent.action == WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) scanning.value = false
+                when (intent.action) {
+                    WifiManager.SCAN_RESULTS_AVAILABLE_ACTION -> scanning.value = false
+                    WifiManager.WIFI_STATE_CHANGED_ACTION -> {
+                        val turning = setOf(WifiManager.WIFI_STATE_ENABLING, WifiManager.WIFI_STATE_DISABLING)
+                        if (intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1) in turning || intent.getIntExtra(WifiManager.EXTRA_PREVIOUS_WIFI_STATE, -1) in turning) power.began()
+                    }
+                }
             },
             settleTicks,
         ).onStart { emit(Unit) },
         net,
         scanning,
-    ) { _, net, scanning ->
+        power.target,
+    ) { _, net, scanning, target ->
         val caps = net.caps
+        val changingTo = control.changingTo
+        power.report(if (changingTo != null) null else control.enabled)
         val available = net.network != null
         WifiState(
             enabled = control.enabled,
@@ -128,6 +142,7 @@ class WifiRepository(context: Context, val control: WifiControl, private val sco
             ),
             network = net.network,
             ip = net.ip,
+            switch = SwitchState.of(control.enabled, changingTo, target),
         )
     }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_MS), WifiState.Initial)
 
@@ -136,7 +151,8 @@ class WifiRepository(context: Context, val control: WifiControl, private val sco
     }
 
     fun setEnabled(on: Boolean) {
-        control.setEnabled(on)
+        power.ask(on)
+        if (!control.setEnabled(on)) power.drop()
     }
 
     /** Forgets a saved network: asked first on the screen (owner, 16 Dec 2026: on the watch every removal asks, no Undo). */
@@ -147,5 +163,8 @@ class WifiRepository(context: Context, val control: WifiControl, private val sco
     private companion object {
         const val STOP_MS = 5_000L
         const val SETTLE_MS = 5_000L
+
+        /** Wi-Fi turns on or off within seconds; a change that never began is given up after this. */
+        const val SWITCH_TIMEOUT_MS = 20_000L
     }
 }

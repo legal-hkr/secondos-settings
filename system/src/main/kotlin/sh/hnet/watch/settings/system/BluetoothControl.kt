@@ -51,6 +51,13 @@ class BluetoothControl(private val context: Context) {
     val present: Boolean get() = adapter != null
     val enabled: Boolean get() = adapter?.isEnabled == true
 
+    /** Turning on (true) or off (false); null when settled (its BLE layer's first second reads "off" to apps). */
+    val changingTo: Boolean? get() = when (adapter?.state) {
+        BluetoothAdapter.STATE_TURNING_ON -> true
+        BluetoothAdapter.STATE_TURNING_OFF -> false
+        else -> null
+    }
+
     fun setEnabled(on: Boolean): Boolean = adapter?.let { if (on) it.enable() else it.disable() } ?: false
 
     /** The watch's name for other devices. */

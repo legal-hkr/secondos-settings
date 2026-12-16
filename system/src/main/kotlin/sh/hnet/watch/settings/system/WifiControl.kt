@@ -64,6 +64,13 @@ class WifiControl(context: Context) {
 
     val enabled: Boolean get() = wifi.isWifiEnabled
 
+    /** Turning on (true) or off (false); null when settled. */
+    val changingTo: Boolean? get() = when (wifi.wifiState) {
+        WifiManager.WIFI_STATE_ENABLING -> true
+        WifiManager.WIFI_STATE_DISABLING -> false
+        else -> null
+    }
+
     /** On or off (the only way on Android 11; deprecated for ordinary apps). */
     fun setEnabled(on: Boolean): Boolean = wifi.setWifiEnabled(on)
 
