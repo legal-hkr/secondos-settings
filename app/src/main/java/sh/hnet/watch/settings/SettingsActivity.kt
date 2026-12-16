@@ -1,25 +1,30 @@
 package sh.hnet.watch.settings
 
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.mutableStateListOf
+import androidx.lifecycle.ViewModel
 import sh.hnet.watch.settings.ui.SettingsTheme
 
 /**
  * Settings (SPEC §3): one task, Navigation 3 over [backStack]. Opened from the launcher or the app list it starts at the main list; opened by an app for a screen, that screen is the root and Back returns to the app (SPEC §3, §5).
  */
 class SettingsActivity : ComponentActivity() {
-    private val backStack = mutableStateListOf<Route>()
+    // Kept across a configuration change (the language, the font scale: SPEC §3.3, §3.8 keep the screen)
+    private val backStack get() = viewModels<Navigation>().value.backStack
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!open(intent, fresh = true)) return
+        if (backStack.isEmpty() && !open(intent, fresh = true)) return
         val app = application as SettingsApplication
         setContent {
             SettingsTheme {
@@ -37,7 +42,8 @@ class SettingsActivity : ComponentActivity() {
     /** The stack for [intent]: its screen alone. The keyboard's options open on their own; a [fresh] Settings then closes (false), a running one stays as it was. */
     private fun open(intent: Intent, fresh: Boolean): Boolean {
         val developer = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
-        when (val destination = destinationFor(intent.action, developer)) {
+        val packageName = intent.getStringExtra(Settings.EXTRA_APP_PACKAGE)?.takeIf(::installed)
+        when (val destination = destinationFor(intent.action, developer, packageName, intent.getStringExtra(NotificationManager.EXTRA_AUTOMATIC_RULE_ID))) {
             is Destination.Screen -> {
                 backStack.clear()
                 backStack.add(destination.route)
@@ -50,6 +56,18 @@ class SettingsActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun installed(packageName: String): Boolean = try {
+        packageManager.getApplicationInfo(packageName, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+}
+
+/** Settings' back stack, kept while the activity is recreated for a configuration change. */
+class Navigation : ViewModel() {
+    val backStack = mutableStateListOf<Route>()
 }
 
 /**

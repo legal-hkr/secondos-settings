@@ -12,6 +12,32 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import sh.hnet.watch.settings.about.AboutScreen
+import sh.hnet.watch.settings.battery.BatteryScreen
+import sh.hnet.watch.settings.battery.BatterySaverLevelScreen
+import sh.hnet.watch.settings.battery.BatterySaverScreen
+import sh.hnet.watch.settings.battery.BatteryUsageScreen
+import sh.hnet.watch.settings.display.BrightnessLevelScreen
+import sh.hnet.watch.settings.display.BrightnessScreen
+import sh.hnet.watch.settings.display.DisplayScreen
+import sh.hnet.watch.settings.display.FontSizeScreen
+import sh.hnet.watch.settings.display.TimeoutScreen
+import sh.hnet.watch.settings.notifications.AppNotificationScreen
+import sh.hnet.watch.settings.notifications.AppNotificationsScreen
+import sh.hnet.watch.settings.notifications.DndScreen
+import sh.hnet.watch.settings.notifications.ExceptionsScreen
+import sh.hnet.watch.settings.notifications.ScheduleScreen
+import sh.hnet.watch.settings.notifications.ScheduleTimeScreen
+import sh.hnet.watch.settings.notifications.VibrationScreen
+import sh.hnet.watch.settings.notifications.VibrationStrengthScreen
+import sh.hnet.watch.settings.os.DateScreen
+import sh.hnet.watch.settings.os.DateTimeScreen
+import sh.hnet.watch.settings.os.LanguageScreen
+import sh.hnet.watch.settings.os.SystemScreen
+import sh.hnet.watch.settings.os.TimeFormatScreen
+import sh.hnet.watch.settings.os.TimeScreen
+import sh.hnet.watch.settings.os.TimeZoneCitiesScreen
+import sh.hnet.watch.settings.os.TimeZoneRegionsScreen
+import sh.hnet.watch.settings.os.UpdateScreen
 import sh.hnet.watch.settings.about.AospLibrariesScreen
 import sh.hnet.watch.settings.about.AospLibraryScreen
 import sh.hnet.watch.settings.about.LicenseScreen
@@ -73,6 +99,32 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.DeveloperScale> { route -> Root(backStack, route, onFinish) { ScaleScreen(app, route.setting) { back() } } }
                 entry<Route.Wireless> { Root(backStack, it, onFinish) { WirelessScreen(app, ::go) } }
                 entry<Route.WirelessPair> { Root(backStack, it, onFinish) { WirelessPairScreen(app, onDone = { back() }) } }
+                entry<Route.Display> { Root(backStack, it, onFinish) { DisplayScreen(::go) } }
+                entry<Route.Brightness> { Root(backStack, it, onFinish) { BrightnessScreen(::go) } }
+                entry<Route.BrightnessLevel> { Root(backStack, it, onFinish) { BrightnessLevelScreen() } }
+                entry<Route.Timeout> { Root(backStack, it, onFinish) { TimeoutScreen { back() } } }
+                entry<Route.FontSize> { Root(backStack, it, onFinish) { FontSizeScreen() } }
+                entry<Route.Vibration> { Root(backStack, it, onFinish) { VibrationScreen(app, ::go) } }
+                entry<Route.VibrationStrength> { route -> Root(backStack, route, onFinish) { VibrationStrengthScreen(app, route.kind) { back() } } }
+                entry<Route.Dnd> { Root(backStack, it, onFinish) { DndScreen(app, ::go) } }
+                entry<Route.DndSchedule> { route -> Root(backStack, route, onFinish) { ScheduleScreen(app, route.id, ::go, onGone = { back() }) } }
+                entry<Route.DndScheduleTime> { route -> Root(backStack, route, onFinish) { ScheduleTimeScreen(app, route.id, route.end) { back() } } }
+                entry<Route.DndExceptions> { Root(backStack, it, onFinish) { ExceptionsScreen(app) } }
+                entry<Route.AppNotifications> { Root(backStack, it, onFinish) { AppNotificationsScreen(app, ::go) } }
+                entry<Route.AppNotification> { route -> Root(backStack, route, onFinish) { AppNotificationScreen(app, route.packageName) } }
+                entry<Route.Battery> { Root(backStack, it, onFinish) { BatteryScreen(app, ::go) } }
+                entry<Route.BatterySaver> { Root(backStack, it, onFinish) { BatterySaverScreen(app, ::go) } }
+                entry<Route.BatterySaverLevel> { Root(backStack, it, onFinish) { BatterySaverLevelScreen { back() } } }
+                entry<Route.BatteryUsage> { Root(backStack, it, onFinish) { BatteryUsageScreen(app) } }
+                entry<Route.System> { Root(backStack, it, onFinish) { SystemScreen(app, ::go) } }
+                entry<Route.Language> { Root(backStack, it, onFinish) { LanguageScreen(app) } }
+                entry<Route.DateTime> { Root(backStack, it, onFinish) { DateTimeScreen(::go) } }
+                entry<Route.Date> { Root(backStack, it, onFinish) { DateScreen(app) { back() } } }
+                entry<Route.Time> { Root(backStack, it, onFinish) { TimeScreen(app) { back() } } }
+                entry<Route.TimeZoneRegions> { Root(backStack, it, onFinish) { TimeZoneRegionsScreen(::go) } }
+                entry<Route.TimeZoneCities> { route -> Root(backStack, route, onFinish) { TimeZoneCitiesScreen(app, route.region) { backTo(backStack, Route.DateTime, onFinish) } } }
+                entry<Route.TimeFormat> { Root(backStack, it, onFinish) { TimeFormatScreen { back() } } }
+                entry<Route.Update> { Root(backStack, it, onFinish) { UpdateScreen(app) } }
             },
         )
     }

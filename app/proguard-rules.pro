@@ -11,6 +11,20 @@
 -dontwarn android.net.wifi.WifiManager$ActionListener
 -dontwarn android.os.SystemProperties
 -dontwarn android.os.ServiceManager
+-dontwarn android.os.BatteryStats
+-dontwarn android.os.BatteryStats$HistoryItem
+-dontwarn android.app.INotificationManager
+-dontwarn android.app.INotificationManager$Stub
+-dontwarn android.content.pm.ParceledListSlice
+-dontwarn android.service.notification.ZenModeConfig
+-dontwarn android.service.notification.ZenModeConfig$ScheduleInfo
+-dontwarn android.service.notification.ScheduleCalendar
+-dontwarn com.android.internal.app.IBatteryStats
+-dontwarn com.android.internal.app.IBatteryStats$Stub
+-dontwarn com.android.internal.app.LocalePicker
+-dontwarn com.android.internal.os.BatterySipper
+-dontwarn com.android.internal.os.BatterySipper$DrainType
+-dontwarn com.android.internal.os.BatteryStatsHelper
 
 # Settings implements WifiManager.ActionListener (system API) in :system's WifiActionListener: R8 doesn't know the
 # interface, so it took the methods for unused and dropped them – Wi-Fi's first answer crashed the app (AbstractMethodError,

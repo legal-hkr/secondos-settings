@@ -50,6 +50,48 @@
     <uses-permission
         android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND"
         tools:ignore="ProtectedPermissions" />
+    <!-- Stage 2 (LOGIKA-2). Other apps' notification channels and their switches (INotificationManager: signature, the platform key) -->
+    <uses-permission
+        android:name="android.permission.STATUS_BAR_SERVICE"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Do not disturb: the switch, the schedules, Android's own "Sen" (MANAGE_NOTIFICATIONS: signature, the platform key; policy access on every watch, not only from a first boot) -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission
+        android:name="android.permission.MANAGE_NOTIFICATIONS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The apps with notifications, battery usage by app: every installed app is Settings' to list -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <!-- Battery: the estimate, the history, usage (BatteryStats) -->
+    <uses-permission
+        android:name="android.permission.BATTERY_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Battery saver from Settings (system API) -->
+    <uses-permission
+        android:name="android.permission.POWER_SAVER"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The language (LocalePicker) -->
+    <uses-permission
+        android:name="android.permission.CHANGE_CONFIGURATION"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Date, time and time zone set by hand -->
+    <uses-permission
+        android:name="android.permission.SET_TIME"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.SET_TIME_ZONE"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Factory reset (Android's reset broadcast) -->
+    <uses-permission
+        android:name="android.permission.MASTER_CLEAR"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Settings' own DND schedules (owner's D19 A): set again after a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Their starts and ends are exact alarms the user set (needed from API 31; Android 11 has no such permission) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- System's "Zasilanie": the launcher's power menu (signature, SPEC §9 #7) -->
+    <uses-permission android:name="sh.hnet.watch.launcher.permission.POWER_MENU" />
 
     <application
         android:name=".SettingsApplication"
@@ -94,6 +136,8 @@
                 <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" />
                 <action android:name="android.settings.BATTERY_SAVER_SETTINGS" />
                 <action android:name="android.settings.ZEN_MODE_PRIORITY_SETTINGS" />
+                <!-- A Do not disturb schedule's page: Settings is its rules' configuration activity (LOGIKA-2 §3) -->
+                <action android:name="android.settings.ZEN_MODE_SCHEDULE_RULE_SETTINGS" />
                 <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
                 <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
                 <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
@@ -171,6 +215,16 @@
             android:permission="android.permission.BLUETOOTH_PRIVILEGED">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.PAIRING_REQUEST" />
+            </intent-filter>
+        </receiver>
+        <!-- Settings' own DND schedules (owner's D19 A): their start or end (its own alarm), a restart, a change of time or time zone; only the system sends these -->
+        <receiver
+            android:name=".notifications.ZenScheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
     </application>

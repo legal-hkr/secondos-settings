@@ -5,12 +5,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.NumberFormat
 import sh.hnet.watch.settings.R
 import sh.hnet.watch.settings.Route
 import sh.hnet.watch.settings.SettingsApplication
+import sh.hnet.watch.settings.battery.batteryIcon
+import sh.hnet.watch.settings.battery.batteryLevel
+import sh.hnet.watch.settings.display.brightnessState
+import sh.hnet.watch.settings.display.brightnessValue
 import sh.hnet.watch.settings.openKeyboardOptions
 import sh.hnet.watch.settings.ui.FailurePopup
 import sh.hnet.watch.settings.ui.NavRow
@@ -19,7 +25,7 @@ import sh.hnet.watch.settings.ui.SwitchRow
 import sh.hnet.watch.settings.wifi.WifiStatus
 
 /**
- * The main list (SPEC §3.1), with stage 1's rows (LOGIKA §11): Wi-Fi, Bluetooth, airplane mode, the keyboard, About, and developer options while they are on. "Ekran główny" comes with the launcher's options.
+ * The main list (SPEC §3.1) with the rows of stages 1 and 2: Wi-Fi, Bluetooth, airplane mode, Display, Vibration and notifications, Battery, the keyboard, System, About, and developer options while they are on. "Ekran główny" comes with the launcher's options.
  */
 @Composable
 fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
@@ -29,6 +35,10 @@ fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val switches by app.system.switches.collectAsStateWithLifecycle()
     var cantOpen by remember { mutableStateOf(false) }
     val version = remember { app.platform.property("ro.secondos.version") }
+    val brightness = brightnessState()
+    val dndOn by app.zenState.on.collectAsStateWithLifecycle()
+    val battery = batteryLevel()
+    val percent = NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0])
 
     val wifiValue = when {
         !wifi.enabled -> stringResource(R.string.state_off_n)
@@ -47,7 +57,28 @@ fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
         item { NavRow(stringResource(R.string.title_bluetooth), spec, onClick = { go(Route.Bluetooth) }, value = bluetoothValue, icon = R.drawable.ic_bluetooth) }
         // No secondary label: the rows above show the radios (SPEC §3.1)
         item { SwitchRow(stringResource(R.string.label_airplane), switches.airplane, { app.platform.setAirplaneMode(it) }, spec, icon = R.drawable.ic_flight, labelLines = 2) }
+        item { NavRow(stringResource(R.string.title_display), spec, onClick = { go(Route.Display) }, value = stringResource(R.string.value_brightness, brightnessValue(brightness)), icon = R.drawable.ic_brightness_medium) }
+        item {
+            NavRow(
+                stringResource(R.string.title_vibration_notifications),
+                spec,
+                onClick = { go(Route.Vibration) },
+                value = if (dndOn) stringResource(R.string.value_dnd_on) else null,
+                icon = R.drawable.ic_mobile_vibrate,
+                labelLines = 2,
+            )
+        }
+        item {
+            NavRow(
+                stringResource(R.string.title_battery),
+                spec,
+                onClick = { go(Route.Battery) },
+                value = battery?.let { if (it.charging) stringResource(R.string.value_charging_level, it.percent) else percent.format(it.percent / 100.0) },
+                icon = battery?.let(::batteryIcon) ?: R.drawable.ic_battery_5_bar,
+            )
+        }
         item { NavRow(stringResource(R.string.title_keyboard), spec, onClick = { if (!openKeyboardOptions(context)) cantOpen = true }, icon = R.drawable.ic_keyboard) }
+        item { NavRow(stringResource(R.string.title_system), spec, onClick = { go(Route.System) }, icon = R.drawable.ic_settings) }
         item {
             NavRow(
                 stringResource(R.string.title_about),

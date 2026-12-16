@@ -51,6 +51,7 @@ import sh.hnet.watch.settings.R
 import sh.hnet.watch.settings.Route
 import sh.hnet.watch.settings.SettingsApplication
 import sh.hnet.watch.settings.system.WifiSecurity
+import sh.hnet.watch.settings.ui.AskDialog
 import sh.hnet.watch.settings.ui.EditableRow
 import sh.hnet.watch.settings.ui.NavRow
 import sh.hnet.watch.settings.ui.SettingsList
@@ -356,31 +357,16 @@ fun WifiDetailsScreen(app: SettingsApplication, ssid: String, security: WifiSecu
     }
 }
 
-/**
- * "Zapomnieć …?" (owner, 16 Dec 2026: on the watch every removal asks first, no Undo): the network's name, what forgetting costs, the confirm in the error colors (SPEC §2, 8).
- */
+/** "Zapomnieć …?" (SPEC §2, 8): the network's name and, for a network with a password, what forgetting costs. */
 @Composable
 private fun ForgetNetworkDialog(visible: Boolean, ssid: String, security: WifiSecurity, onDismiss: () -> Unit, onForget: () -> Unit) {
-    // The name the question shows, kept while it fades out
-    var shown by remember { mutableStateOf(ssid) }
-    if (visible) shown = ssid
-    AlertDialog(
+    AskDialog(
         visible = visible,
-        onDismissRequest = onDismiss,
-        icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text(stringResource(R.string.dialog_forget_title, shown), textAlign = TextAlign.Center) },
-        text = if (security.needsPassword) {
-            { Text(stringResource(R.string.dialog_forget_network_text), textAlign = TextAlign.Center) }
-        } else {
-            null
-        },
-        confirmButton = {
-            AlertDialogDefaults.ConfirmButton(
-                onClick = onForget,
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-            )
-        },
-        dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
+        title = stringResource(R.string.dialog_forget_title, ssid),
+        text = if (security.needsPassword) stringResource(R.string.dialog_forget_network_text) else null,
+        icon = R.drawable.ic_delete,
+        onDismiss = onDismiss,
+        onConfirm = onForget,
     )
 }
 

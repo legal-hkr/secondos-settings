@@ -133,6 +133,7 @@ fun TransformingLazyColumnItemScope.NavRow(
     enabled: Boolean = true,
     transformed: Boolean = true,
     label2: (@Composable () -> Unit)? = null,
+    iconContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     Button(
         onClick = onClick,
@@ -141,7 +142,7 @@ fun TransformingLazyColumnItemScope.NavRow(
         transformation = if (transformed) SurfaceTransformation(spec) else null,
         enabled = enabled,
         colors = ButtonDefaults.filledTonalButtonColors(),
-        icon = icon?.let { { Icon(painterResource(it), contentDescription = null, tint = iconTint) } },
+        icon = iconContent ?: icon?.let { { Icon(painterResource(it), contentDescription = null, tint = iconTint) } },
         secondaryLabel = value?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = valueColor ?: Color.Unspecified) } },
         label = {
             Text(label, modifier = Modifier.weight(1f, fill = false), maxLines = labelLines, overflow = TextOverflow.Ellipsis)
@@ -171,6 +172,7 @@ fun TransformingLazyColumnItemScope.SwitchRow(
     @DrawableRes icon: Int? = null,
     labelLines: Int = 1,
     enabled: Boolean = true,
+    iconContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     SwitchButton(
         checked = checked,
@@ -178,7 +180,7 @@ fun TransformingLazyColumnItemScope.SwitchRow(
         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
         transformation = SurfaceTransformation(spec),
         enabled = enabled,
-        icon = icon?.let { { Icon(painterResource(it), contentDescription = null) } },
+        icon = iconContent ?: icon?.let { { Icon(painterResource(it), contentDescription = null) } },
         secondaryLabel = value?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         label = { Text(label, maxLines = labelLines, overflow = TextOverflow.Ellipsis) },
     )

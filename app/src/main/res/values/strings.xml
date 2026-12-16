@@ -133,4 +133,116 @@
         <item quantity="one">Make the watch visible (%d min)?</item>
         <item quantity="other">Make the watch visible (%d min)?</item>
     </plurals>
+
+    <!-- Stage 2: the main list -->
+    <string name="title_display">Display</string>
+    <string name="title_vibration_notifications">Vibration and notifications</string>
+    <string name="title_battery">Battery</string>
+    <string name="title_system">System</string>
+    <string name="value_brightness">Brightness: %s</string>
+    <string name="value_brightness_auto">automatic</string>
+    <string name="value_dnd_on">Do not disturb – on</string>
+    <string name="value_charging_level">%d%%, charging</string>
+    <string name="button_delete">Delete</string>
+    <string name="dialog_delete_schedule_title">Delete the schedule “%s”?</string>
+
+    <!-- Display -->
+    <string name="title_brightness">Brightness</string>
+    <string name="label_automatic_f">Automatic</string>
+    <string name="label_level">Level</string>
+    <string name="title_timeout">Screen timeout</string>
+    <string name="title_font_size">Font size</string>
+    <string name="font_small">Small</string>
+    <string name="font_default">Default</string>
+    <string name="font_medium">Medium</string>
+    <string name="font_large">Large</string>
+    <string name="font_larger">Larger</string>
+    <string name="font_largest">Largest</string>
+    <string name="label_font_sample">Sample text</string>
+    <string name="label_always_on">Always-on screen</string>
+    <string name="value_later">Later</string>
+    <string name="duration_seconds">%d s</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%d h</string>
+    <string name="value_duration" translatable="false">%1$s %2$s</string>
+
+    <!-- Vibration and notifications -->
+    <string name="label_notification_vibration">Notification vibration</string>
+    <string name="label_touch_vibration">Touch vibration</string>
+    <string name="vib_off">Off</string>
+    <string name="vib_low">Low</string>
+    <string name="vib_medium">Medium</string>
+    <string name="vib_high">High</string>
+    <string name="label_dnd">Do not disturb</string>
+    <string name="value_dnd_summary">%1$s, %2$s: %3$s</string>
+    <string name="button_add_schedule">Add schedule</string>
+    <string name="label_schedule">Schedule</string>
+    <string name="value_schedule_name">Schedule %d</string>
+    <string name="label_start">Start</string>
+    <string name="label_end">End</string>
+    <string name="label_days">Days</string>
+    <string name="value_every_day">Every day</string>
+    <string name="value_weekdays">Weekdays</string>
+    <string name="value_schedule_summary">%1$s, %2$s, %3$s</string>
+    <string name="title_exceptions">Exceptions</string>
+    <string name="label_alarms">Alarms</string>
+    <string name="value_always">Always</string>
+    <plurals name="value_exceptions">
+        <item quantity="one">Alarms, %d app</item>
+        <item quantity="other">Alarms, %d apps</item>
+    </plurals>
+    <string name="title_app_notifications">App notifications</string>
+    <string name="label_notifications">Notifications</string>
+    <string name="label_categories">Categories</string>
+    <string name="msg_no_apps">No apps</string>
+
+    <!-- Battery -->
+    <plurals name="duration_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="value_left_about">Left: about %s</string>
+    <string name="value_left_about_day">Left: about a day</string>
+    <string name="value_under_hour">Left: under an hour</string>
+    <string name="value_charging_full_in">Charging, full in %s</string>
+    <string name="label_charging">Charging</string>
+    <string name="label_last_24h">Last 24 hours</string>
+    <string name="label_battery_saver">Battery saver</string>
+    <string name="label_auto_on">Turn on automatically</string>
+    <string name="value_never">Never</string>
+    <string name="value_at">At %d%%</string>
+    <string name="label_off_when_charged">Turn off when charged</string>
+    <string name="title_since_charge">Since the last charge</string>
+    <string name="label_screen">Screen</string>
+    <string name="msg_no_usage">No data yet</string>
+
+    <!-- System, date and time -->
+    <string name="title_language">Language</string>
+    <string name="title_date_time">Date and time</string>
+    <string name="label_automatic_n">Automatic</string>
+    <string name="value_manual">Manual</string>
+    <string name="value_from_network">From the network</string>
+    <string name="label_date">Date</string>
+    <string name="label_time">Time</string>
+    <string name="title_time_zone">Time zone</string>
+    <string name="value_zone">%1$s (%2$s)</string>
+    <string name="region_africa">Africa</string>
+    <string name="region_america">America</string>
+    <string name="region_antarctica">Antarctica</string>
+    <string name="region_arctic">Arctic</string>
+    <string name="region_atlantic">Atlantic</string>
+    <string name="region_australia">Australia</string>
+    <string name="region_asia">Asia</string>
+    <string name="region_europe">Europe</string>
+    <string name="region_indian">Indian Ocean</string>
+    <string name="region_pacific">Pacific</string>
+    <string name="title_time_format">Time format</string>
+    <string name="value_from_language">From the language</string>
+    <string name="value_24h">24-hour</string>
+    <string name="value_12h">12-hour</string>
+    <string name="label_power">Power</string>
+    <string name="label_update">System update</string>
+    <string name="label_factory_reset">Factory reset</string>
+    <string name="dialog_reset_title">Erase the watch?</string>
+    <string name="dialog_reset_text">All data, apps and settings will be deleted.</string>
 </resources>

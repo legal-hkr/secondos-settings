@@ -2,14 +2,19 @@ package sh.hnet.watch.settings.system
 
 import android.app.usage.StorageStatsManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.usb.UsbManager
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.LocaleList
+import android.os.PowerManager
 import android.os.SystemProperties
 import android.os.storage.StorageManager
 import android.view.Window
 import android.view.WindowManager
+import com.android.internal.app.LocalePicker
+import java.util.Locale
 
 /** The rest of the platform Settings reads or sets (LOGIKA §7, §8). */
 class PlatformControl(private val context: Context) {
@@ -43,6 +48,26 @@ class PlatformControl(private val context: Context) {
         context.packageManager.let { it.getApplicationLabel(it.getApplicationInfo(packageName, 0)).toString() }
     } catch (_: PackageManager.NameNotFoundException) {
         packageName
+    }
+
+    /** The system's languages, as AOSP's Settings sets them (`LocalePicker`, hidden; `CHANGE_CONFIGURATION`): every app follows. */
+    fun setLanguage(locale: Locale) {
+        LocalePicker.updateLocales(LocaleList(locale))
+    }
+
+    /** Battery saver on or off (system API, `POWER_SAVER`). */
+    fun setBatterySaver(on: Boolean) {
+        context.getSystemService(PowerManager::class.java).setPowerSaveModeEnabled(on)
+    }
+
+    /** Erases the watch (system API: Android's reset broadcast to itself, `MASTER_CLEAR`): it restarts into recovery. */
+    fun factoryReset() {
+        context.sendBroadcast(
+            Intent(Intent.ACTION_FACTORY_RESET)
+                .setPackage("android")
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                .putExtra(Intent.EXTRA_REASON, "secondos-settings"),
+        )
     }
 
     /** The internal storage's size in bytes. */

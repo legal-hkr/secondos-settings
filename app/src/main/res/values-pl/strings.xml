@@ -124,4 +124,119 @@
         <item quantity="many">Pokazać zegarek innym urządzeniom (%d min)?</item>
         <item quantity="other">Pokazać zegarek innym urządzeniom (%d min)?</item>
     </plurals>
+
+    <!-- Etap 2: lista główna -->
+    <string name="title_display">Wyświetlacz</string>
+    <string name="title_vibration_notifications">Wibracje i powiadomienia</string>
+    <string name="title_battery">Bateria</string>
+    <string name="title_system">System</string>
+    <string name="value_brightness">Jasność: %s</string>
+    <string name="value_brightness_auto">automatyczna</string>
+    <string name="value_dnd_on">Nie przeszkadzać – włączone</string>
+    <string name="value_charging_level">%d%%, ładowanie</string>
+    <string name="button_delete">Usuń</string>
+    <string name="dialog_delete_schedule_title">Usunąć harmonogram „%s”?</string>
+
+    <!-- Wyświetlacz -->
+    <string name="title_brightness">Jasność</string>
+    <string name="label_automatic_f">Automatyczna</string>
+    <string name="label_level">Poziom</string>
+    <string name="title_timeout">Wygaszanie ekranu</string>
+    <string name="title_font_size">Rozmiar tekstu</string>
+    <string name="font_small">Mały</string>
+    <string name="font_default">Domyślny</string>
+    <string name="font_medium">Średni</string>
+    <string name="font_large">Duży</string>
+    <string name="font_larger">Bardzo duży</string>
+    <string name="font_largest">Największy</string>
+    <string name="label_font_sample">Przykładowy tekst</string>
+    <string name="label_always_on">Zawsze włączony ekran</string>
+    <string name="value_later">Później</string>
+    <string name="duration_seconds">%d s</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%d godz.</string>
+
+    <!-- Wibracje i powiadomienia -->
+    <string name="label_notification_vibration">Wibracja powiadomień</string>
+    <string name="label_touch_vibration">Wibracja dotyku</string>
+    <string name="vib_off">Wyłączona</string>
+    <string name="vib_low">Słaba</string>
+    <string name="vib_medium">Średnia</string>
+    <string name="vib_high">Mocna</string>
+    <string name="label_dnd">Nie przeszkadzać</string>
+    <string name="value_dnd_summary">%1$s, %2$s: %3$s</string>
+    <string name="button_add_schedule">Dodaj harmonogram</string>
+    <string name="label_schedule">Harmonogram</string>
+    <string name="value_schedule_name">Harmonogram %d</string>
+    <string name="label_start">Początek</string>
+    <string name="label_end">Koniec</string>
+    <string name="label_days">Dni</string>
+    <string name="value_every_day">Codziennie</string>
+    <string name="value_weekdays">Dni robocze</string>
+    <string name="value_schedule_summary">%1$s, %2$s, %3$s</string>
+    <string name="title_exceptions">Wyjątki</string>
+    <string name="label_alarms">Alarmy</string>
+    <string name="value_always">Zawsze</string>
+    <plurals name="value_exceptions">
+        <item quantity="one">Alarmy, %d aplikacja</item>
+        <item quantity="few">Alarmy, %d aplikacje</item>
+        <item quantity="many">Alarmy, %d aplikacji</item>
+        <item quantity="other">Alarmy, %d aplikacji</item>
+    </plurals>
+    <string name="title_app_notifications">Powiadomienia aplikacji</string>
+    <string name="label_notifications">Powiadomienia</string>
+    <string name="label_categories">Kategorie</string>
+    <string name="msg_no_apps">Brak aplikacji</string>
+
+    <!-- Bateria -->
+    <plurals name="duration_days">
+        <item quantity="one">%d dnia</item>
+        <item quantity="few">%d dni</item>
+        <item quantity="many">%d dni</item>
+        <item quantity="other">%d dnia</item>
+    </plurals>
+    <string name="value_left_about">Pozostało: około %s</string>
+    <string name="value_left_about_day">Pozostało: około 1 dnia</string>
+    <string name="value_under_hour">Pozostało: poniżej godziny</string>
+    <string name="value_charging_full_in">Ładowanie, pełna za %s</string>
+    <string name="label_charging">Ładowanie</string>
+    <string name="label_last_24h">Ostatnie 24 godz.</string>
+    <string name="label_battery_saver">Oszczędzanie baterii</string>
+    <string name="label_auto_on">Włączaj automatycznie</string>
+    <string name="value_never">Nigdy</string>
+    <string name="value_at">Przy %d%%</string>
+    <string name="label_off_when_charged">Wyłącz po naładowaniu</string>
+    <string name="title_since_charge">Od ostatniego ładowania</string>
+    <string name="label_screen">Ekran</string>
+    <string name="msg_no_usage">Brak danych</string>
+
+    <!-- System, data i czas -->
+    <string name="title_language">Język</string>
+    <string name="title_date_time">Data i czas</string>
+    <string name="label_automatic_n">Automatycznie</string>
+    <string name="value_manual">Ręcznie</string>
+    <string name="value_from_network">Z sieci</string>
+    <string name="label_date">Data</string>
+    <string name="label_time">Godzina</string>
+    <string name="title_time_zone">Strefa czasowa</string>
+    <string name="value_zone">%1$s (%2$s)</string>
+    <string name="region_africa">Afryka</string>
+    <string name="region_america">Ameryka</string>
+    <string name="region_antarctica">Antarktyda</string>
+    <string name="region_arctic">Arktyka</string>
+    <string name="region_atlantic">Atlantyk</string>
+    <string name="region_australia">Australia</string>
+    <string name="region_asia">Azja</string>
+    <string name="region_europe">Europa</string>
+    <string name="region_indian">Ocean Indyjski</string>
+    <string name="region_pacific">Pacyfik</string>
+    <string name="title_time_format">Format godziny</string>
+    <string name="value_from_language">Z języka</string>
+    <string name="value_24h">24-godzinny</string>
+    <string name="value_12h">12-godzinny</string>
+    <string name="label_power">Zasilanie</string>
+    <string name="label_update">Aktualizacja systemu</string>
+    <string name="label_factory_reset">Przywróć ustawienia fabryczne</string>
+    <string name="dialog_reset_title">Wyczyścić zegarek?</string>
+    <string name="dialog_reset_text">Wszystkie dane, aplikacje i ustawienia zostaną usunięte.</string>
 </resources>

@@ -15,7 +15,7 @@ import sh.hnet.watch.settings.wifi.WifiConnectActivity
 
 class SettingsTest {
     @Test
-    fun `stage 1's screens, the keyboard's options, the main list for the rest`() {
+    fun `the built screens, the keyboard's options, the main list for the rest`() {
         assertEquals(Destination.Screen(Route.Wifi), destinationFor("android.settings.WIFI_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Wifi), destinationFor("android.settings.WIRELESS_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Bluetooth), destinationFor("android.settings.BLUETOOTH_SETTINGS", false))
@@ -23,7 +23,16 @@ class SettingsTest {
         assertEquals(Destination.KeyboardOptions, destinationFor("android.settings.INPUT_METHOD_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Main), destinationFor("android.settings.APPLICATION_DEVELOPMENT_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Developer), destinationFor("android.settings.APPLICATION_DEVELOPMENT_SETTINGS", true))
-        assertEquals(Destination.Screen(Route.Main), destinationFor("android.settings.DATE_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.DateTime), destinationFor("android.settings.DATE_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.Display), destinationFor("android.settings.DISPLAY_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.Language), destinationFor("android.settings.LOCALE_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.BatterySaver), destinationFor("android.settings.BATTERY_SAVER_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.DndExceptions), destinationFor("android.settings.ZEN_MODE_PRIORITY_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.DndSchedule("rule")), destinationFor(ZEN_SCHEDULE_ACTION, false, ruleId = "rule"))
+        assertEquals(Destination.Screen(Route.Dnd), destinationFor(ZEN_SCHEDULE_ACTION, false))
+        assertEquals(Destination.Screen(Route.AppNotification("org.example")), destinationFor("android.settings.APP_NOTIFICATION_SETTINGS", false, packageName = "org.example"))
+        assertEquals(Destination.Screen(Route.AppNotifications), destinationFor("android.settings.CHANNEL_NOTIFICATION_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.Main), destinationFor("android.settings.LOCATION_SOURCE_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Main), destinationFor("android.intent.action.MAIN", false))
     }
 
