@@ -20,6 +20,8 @@
     <string name="label_connecting">Łączenie…</string>
     <string name="label_turning_on">Włączanie…</string>
     <string name="label_turning_off">Wyłączanie…</string>
+    <string name="label_pairing">Parowanie…</string>
+    <string name="label_waiting_other">Czekanie na drugie urządzenie…</string>
     <string name="label_not_connected">Nie połączono</string>
     <string name="label_saved">Zapisana</string>
     <string name="label_out_of_range">Poza zasięgiem</string>

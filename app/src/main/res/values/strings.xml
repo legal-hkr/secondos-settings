@@ -23,6 +23,8 @@
     <string name="label_connecting">Connecting…</string>
     <string name="label_turning_on">Turning on…</string>
     <string name="label_turning_off">Turning off…</string>
+    <string name="label_pairing">Pairing…</string>
+    <string name="label_waiting_other">Waiting for the other device…</string>
     <string name="label_not_connected">Not connected</string>
     <string name="label_saved">Saved</string>
     <string name="label_out_of_range">Out of range</string>

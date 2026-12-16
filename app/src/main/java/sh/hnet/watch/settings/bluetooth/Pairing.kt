@@ -44,6 +44,9 @@ import sh.hnet.watch.settings.ui.SettingsTheme
 import sh.hnet.watch.settings.ui.SuccessPopup
 import sh.hnet.watch.settings.ui.TextEntrySpec
 import sh.hnet.watch.settings.ui.TextEntryState
+import androidx.wear.compose.material3.IconButtonColors
+import androidx.wear.compose.material3.IconButtonDefaults
+import sh.hnet.watch.settings.ui.StaticLine
 
 /**
  * The pairing request (SPEC §3.2.8, LOGIKA §6): an ordered broadcast of the Bluetooth stack, protected (only the system sends it). Its screens come up over whatever is on screen, whether Settings started the pairing or another device asks.
@@ -90,6 +93,8 @@ private fun PairingScreen(app: SettingsApplication, address: String, variant: Pa
     val control = app.bluetooth.control
     val name = remember { control.item(address)?.name ?: address }
     var step by remember { mutableStateOf(Step.ASK) }
+    // Confirmed or the PIN given: the watch waits for the other device (owner's test: the dialog looked untouched for 11 s)
+    var waiting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // The bond's end decides: paired, or not (refused, a wrong PIN, timed out, cancelled)
     LaunchedEffect(Unit) {
@@ -101,6 +106,11 @@ private fun PairingScreen(app: SettingsApplication, address: String, variant: Pa
         }
     }
     fun cancel() {
+        if (waiting) {
+            // Already answered (a swipe while waiting): the bond is cancelled and its end shows "Nie sparowano" (review)
+            control.cancelBond(address)
+            return
+        }
         if (variant == PairingVariant.CONFIRM_PASSKEY || variant == PairingVariant.CONSENT) control.confirmPairing(address, false) else control.cancelBond(address)
         // Refused: the bond's end shows nothing more
         onFinish()
@@ -110,7 +120,16 @@ private fun PairingScreen(app: SettingsApplication, address: String, variant: Pa
         if (display && code != null) control.codeShown(address, variant, code)
     }
     when {
-        variant == PairingVariant.PIN -> PinScreen(name, onPin = { control.setPin(address, it) }, onCancel = ::cancel, asking = step == Step.ASK)
+        variant == PairingVariant.PIN -> PinScreen(
+            name,
+            onPin = {
+                waiting = true
+                control.setPin(address, it)
+            },
+            onCancel = ::cancel,
+            asking = step == Step.ASK,
+            waiting = waiting,
+        )
         display -> {
             // The other device types the code: nothing to confirm, only to cancel; the result follows by itself
             AlertDialog(
@@ -130,17 +149,38 @@ private fun PairingScreen(app: SettingsApplication, address: String, variant: Pa
             }
         }
         else -> {
+            val shownCode = code?.takeIf { variant == PairingVariant.CONFIRM_PASSKEY }
             AlertDialog(
                 visible = step == Step.ASK,
                 onDismissRequest = ::cancel,
                 title = { Text(stringResource(R.string.dialog_pair_title, name), textAlign = TextAlign.Center) },
-                text = if (code != null && variant == PairingVariant.CONFIRM_PASSKEY) {
-                    { PairingCode(code, R.string.dialog_pair_code) }
+                text = if (shownCode != null || waiting) {
+                    {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            shownCode?.let { PairingCode(it, R.string.dialog_pair_code) }
+                            if (waiting) Text(stringResource(R.string.label_waiting_other), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 } else {
                     null
                 },
-                confirmButton = { AlertDialogDefaults.ConfirmButton(onClick = { control.confirmPairing(address, true) }) },
-                dismissButton = { AlertDialogDefaults.DismissButton(onClick = ::cancel) },
+                // While waiting the buttons are inactive: Wear M3 1.7's dialog buttons take no `enabled`, so its own disabled colors, and a tap does nothing
+                confirmButton = {
+                    val colors = IconButtonDefaults.filledIconButtonColors()
+                    AlertDialogDefaults.ConfirmButton(
+                        onClick = {
+                            if (!waiting) {
+                                waiting = true
+                                control.confirmPairing(address, true)
+                            }
+                        },
+                        colors = if (waiting) colors.inactive() else colors,
+                    )
+                },
+                dismissButton = {
+                    val colors = IconButtonDefaults.filledTonalIconButtonColors()
+                    AlertDialogDefaults.DismissButton(onClick = { if (!waiting) cancel() }, colors = if (waiting) colors.inactive() else colors)
+                },
             )
         }
     }
@@ -162,7 +202,7 @@ internal fun groupDigits(code: String): String = code.chunked(3).joinToString(" 
 
 /** A PIN for the other device (SPEC §3.2.8): the number pad at once (no trackpad, keyboard addendum 2), Done sends it, Back cancels. */
 @Composable
-private fun PinScreen(name: String, onPin: (String) -> Unit, onCancel: () -> Unit, asking: Boolean) {
+private fun PinScreen(name: String, onPin: (String) -> Unit, onCancel: () -> Unit, asking: Boolean, waiting: Boolean) {
     val entry = remember { TextEntryState() }
     LaunchedEffect(Unit) {
         withFrameNanos {}
@@ -172,6 +212,10 @@ private fun PinScreen(name: String, onPin: (String) -> Unit, onCancel: () -> Uni
     SwipeToDismissBox(onDismissed = onCancel) { isBackground ->
         if (isBackground || !asking) return@SwipeToDismissBox
         SettingsList(name) { spec ->
+            if (waiting) {
+                item { StaticLine(stringResource(R.string.label_waiting_other), spec) }
+                return@SettingsList
+            }
             item {
                 EditableRow(
                     label = stringResource(R.string.hint_pin),
@@ -186,3 +230,6 @@ private fun PinScreen(name: String, onPin: (String) -> Unit, onCancel: () -> Uni
         }
     }
 }
+
+/** A dialog button's look while it can't act: its own disabled colors. */
+private fun IconButtonColors.inactive() = copy(containerColor = disabledContainerColor, contentColor = disabledContentColor)

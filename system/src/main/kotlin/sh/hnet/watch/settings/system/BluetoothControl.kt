@@ -95,6 +95,9 @@ class BluetoothControl(private val context: Context) {
         headset?.takeIf { device in it.connectedDevices || on }?.setConnectionPolicy(device, policy)
     }
 
+    /** The device's bond is being made. */
+    fun isBonding(address: String): Boolean = device(address)?.bondState == BluetoothDevice.BOND_BONDING
+
     /** Visible to other devices for [seconds] (hidden API on Android 11: the public way is the dialog Settings draws itself). */
     fun setDiscoverable(seconds: Int) {
         adapter?.setScanMode(BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE, seconds * 1000L)

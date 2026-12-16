@@ -38,6 +38,12 @@ import sh.hnet.watch.settings.ui.SwitchRow
 import sh.hnet.watch.settings.ui.switchValue
 import sh.hnet.watch.settings.ui.TextEntrySpec
 import sh.hnet.watch.settings.ui.TextEntryState
+import android.bluetooth.BluetoothDevice
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.filter
+import sh.hnet.watch.settings.state.broadcasts
+import sh.hnet.watch.settings.system.BluetoothControl
+import sh.hnet.watch.settings.ui.FailurePopup
 
 /** A name typed for the watch or a device (SPEC §2.3): words capitalized, Done. */
 private fun nameSpec(hint: String) = TextEntrySpec(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, EditorInfo.IME_ACTION_DONE, hint)
@@ -98,13 +104,40 @@ internal fun kindIcon(kind: BluetoothKind): Int = when (kind) {
 
 /**
  * A new device (SPEC §3.2.7): while open the watch is visible (renewed every 120 s, connectable only again on leaving) and discovery runs, starting again when it ends; named devices are listed as they come; a tap pairs (the pairing screens are `BluetoothPairingActivity`'s). Paired, or Bluetooth turned off: back to the list.
+ *
+ * From the tap until the other device answers (owner's test, 16 Dec 2026: about 3 s, with nothing on screen) the device's row says "Parowanie…" and the others wait. A bond that ends before any pairing screen came up shows "Nie sparowano" here; after one, that screen tells; either way the list goes on searching.
  */
 @Composable
 fun BluetoothNewScreen(app: SettingsApplication, onDone: () -> Unit) {
     val state by app.bluetooth.state.collectAsStateWithLifecycle()
     val found by app.bluetooth.found.collectAsStateWithLifecycle()
     var pairing by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
     val control = app.bluetooth.control
+    val context = LocalContext.current
+    // Whether the tapped device's pairing screen came up: after it, that screen tells how the bond ended
+    var asked by remember { mutableStateOf(false) }
+    fun failedBeforeAsking() {
+        if (!asked) failed = true
+        pairing = null
+    }
+    // For the screen's whole life, so a bond's end right after the tap isn't missed (review)
+    LaunchedEffect(Unit) {
+        context.broadcasts(BluetoothDevice.ACTION_PAIRING_REQUEST, BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            .filter { pairing != null && BluetoothControl.addressOf(it) == pairing }
+            .collect { intent ->
+                when {
+                    intent.action == BluetoothDevice.ACTION_PAIRING_REQUEST -> asked = true
+                    BluetoothControl.bondState(intent) == BluetoothDevice.BOND_NONE -> failedBeforeAsking()
+                }
+            }
+    }
+    LaunchedEffect(pairing) {
+        val address = pairing ?: return@LaunchedEffect
+        // Android drops a bond that fails to start (another one under way) without a broadcast: BOND_NONE to BOND_NONE isn't sent (`BondStateMachine.sendIntent`; review)
+        delay(BOND_START_MS)
+        if (!control.isBonding(address) && !control.isBonded(address)) failedBeforeAsking()
+    }
     DisposableEffect(Unit) {
         app.bluetooth.startDiscovery()
         onDispose {
@@ -132,18 +165,22 @@ fun BluetoothNewScreen(app: SettingsApplication, onDone: () -> Unit) {
                 label = device.name,
                 spec = spec,
                 onClick = {
+                    asked = false
                     pairing = device.address
                     control.cancelDiscovery()
-                    control.createBond(device.address)
+                    if (!control.createBond(device.address)) failedBeforeAsking()
                 },
+                value = if (device.address == pairing) stringResource(R.string.label_pairing) else null,
                 icon = kindIcon(device.kind),
                 iconTint = MaterialTheme.colorScheme.onSurface,
+                enabled = pairing == null,
             )
         }
         if (state.discovering) {
             item { StaticLine(stringResource(R.string.label_scanning), spec) }
         }
     }
+    FailurePopup(failed, stringResource(R.string.msg_not_paired), onDismiss = { failed = false })
 }
 
 /**
@@ -210,3 +247,6 @@ fun BluetoothDeviceScreen(app: SettingsApplication, address: String, onGone: () 
 
 private const val MAX_NAME = 30
 private const val VISIBLE_S = 120
+
+/** A bond under way within this after the tap, or it never started. */
+private const val BOND_START_MS = 3_000L
