@@ -12,6 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
+import sh.hnet.watch.settings.state.settingState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -71,11 +76,21 @@ fun SettingsList(
     val padding = listPadding()
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (edgeButton != null) {
-            ScreenScaffold(scrollState = state, timeText = { TimeText() }, edgeButton = edgeButton, content = body)
+            ScreenScaffold(scrollState = state, timeText = { SettingsTimeText() }, edgeButton = edgeButton, content = body)
         } else {
-            ScreenScaffold(scrollState = state, contentPadding = padding, timeText = { TimeText() }, content = body)
+            ScreenScaffold(scrollState = state, contentPadding = padding, timeText = { SettingsTimeText() }, content = body)
         }
     }
+}
+
+/**
+ * The time at the top, in the format chosen in System (owner's test, 16 Dec 2026: after a 12/24-hour change Settings kept the old one). Wear's `TimeText` takes the format once, so it starts again whenever the setting changes.
+ */
+@Composable
+private fun SettingsTimeText() {
+    val resolver = LocalContext.current.contentResolver
+    val format by settingState(Settings.System.getUriFor(Settings.System.TIME_12_24)) { Settings.System.getString(resolver, Settings.System.TIME_12_24) }
+    key(format) { TimeText() }
 }
 
 /**
