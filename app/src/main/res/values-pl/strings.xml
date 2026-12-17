@@ -317,4 +317,23 @@
     <string name="dialog_no_internet_text">Sieć nie ma dostępu do Internetu.</string>
     <string name="dialog_partial_text">Sieć ma ograniczony dostęp do Internetu.</string>
     <string name="dialog_lost_internet_text">Sieć straciła dostęp do Internetu.</string>
+
+    <!-- Bezpieczeństwo (etap 4, SPEC §3.11) -->
+    <string name="title_security">Bezpieczeństwo</string>
+    <string name="value_no_lock">Brak blokady</string>
+    <string name="label_screen_lock">Blokada ekranu</string>
+    <string name="value_pin_length">Od 4 do 6 cyfr</string>
+    <string name="hint_new_pin">Nowy PIN</string>
+    <string name="hint_repeat_pin">Powtórz PIN</string>
+    <string name="hint_current_pin">Obecny PIN</string>
+    <string name="error_pin_mismatch">PIN-y się różnią</string>
+    <string name="error_wrong_pin">Nieprawidłowy PIN</string>
+    <string name="msg_try_again_in">Spróbuj ponownie za %s</string>
+    <string name="error_lock_not_changed">Nie udało się zmienić blokady ekranu</string>
+    <string name="label_lock_off_wrist">Blokuj po zdjęciu</string>
+    <string name="value_off_wrist">Z nadgarstka</string>
+    <string name="label_change_pin">Zmień PIN</string>
+    <string name="value_app_name_only">Tylko nazwa aplikacji</string>
+    <string name="value_full_content">Pełna treść</string>
+    <string name="value_on_wrist">Na nadgarstku</string>
 </resources>

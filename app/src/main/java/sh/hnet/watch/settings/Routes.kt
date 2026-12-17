@@ -67,6 +67,9 @@ sealed interface Route {
     data class OpAccessApps(val access: OpAccess) : Route
     data class OpAccessApp(val access: OpAccess, val packageName: String) : Route
     data object Location : Route
+    data object Security : Route
+    data object ScreenLock : Route
+    data object LockNotifications : Route
 }
 
 /** Where an intent of Android's (SPEC §5, LOGIKA §11, §17) leads: a screen, or the keyboard's own options. */
@@ -93,6 +96,7 @@ fun destinationFor(action: String?, developerEnabled: Boolean, packageName: Stri
     "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" -> Destination.Screen(if (developerEnabled) Route.Developer else Route.Main)
     "android.settings.INPUT_METHOD_SETTINGS" -> Destination.KeyboardOptions
     "android.settings.LOCATION_SOURCE_SETTINGS" -> Destination.Screen(Route.Location)
+    "android.settings.SECURITY_SETTINGS" -> Destination.Screen(Route.Security)
     "android.settings.APPLICATION_SETTINGS", "android.settings.MANAGE_APPLICATIONS_SETTINGS", "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS" -> Destination.Screen(Route.Apps)
     "android.settings.APPLICATION_DETAILS_SETTINGS" -> Destination.Screen(packageName?.let(Route::AppInfo) ?: Route.Apps)
     "android.settings.INTERNAL_STORAGE_SETTINGS", "android.settings.MEMORY_CARD_SETTINGS", "android.intent.action.MANAGE_PACKAGE_STORAGE" -> Destination.Screen(Route.Storage)
@@ -131,6 +135,7 @@ val SETTINGS_ACTIONS = listOf(
     "android.settings.LOCALE_SETTINGS",
     "android.settings.INPUT_METHOD_SETTINGS",
     "android.settings.LOCATION_SOURCE_SETTINGS",
+    "android.settings.SECURITY_SETTINGS",
     "android.settings.APPLICATION_SETTINGS",
     "android.settings.MANAGE_APPLICATIONS_SETTINGS",
     "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS",

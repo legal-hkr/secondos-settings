@@ -321,4 +321,24 @@
     <string name="dialog_no_internet_text">The network has no internet access.</string>
     <string name="dialog_partial_text">The network has limited internet access.</string>
     <string name="dialog_lost_internet_text">The network lost internet access.</string>
+
+    <!-- Security (stage 4, SPEC §3.11) -->
+    <string name="title_security">Security</string>
+    <string name="value_no_lock">No lock</string>
+    <string name="label_screen_lock">Screen lock</string>
+    <string name="label_pin" translatable="false">PIN</string>
+    <string name="value_pin_length">4 to 6 digits</string>
+    <string name="hint_new_pin">New PIN</string>
+    <string name="hint_repeat_pin">Repeat PIN</string>
+    <string name="hint_current_pin">Current PIN</string>
+    <string name="error_pin_mismatch">PINs don’t match</string>
+    <string name="error_wrong_pin">Wrong PIN</string>
+    <string name="msg_try_again_in">Try again in %s</string>
+    <string name="error_lock_not_changed">Couldn’t change the screen lock</string>
+    <string name="label_lock_off_wrist">Lock when taken off</string>
+    <string name="value_off_wrist">Off the wrist</string>
+    <string name="label_change_pin">Change PIN</string>
+    <string name="value_app_name_only">App name only</string>
+    <string name="value_full_content">Full content</string>
+    <string name="value_on_wrist">On the wrist</string>
 </resources>

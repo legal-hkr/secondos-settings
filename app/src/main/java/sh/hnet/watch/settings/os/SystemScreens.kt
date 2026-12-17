@@ -46,6 +46,10 @@ import kotlinx.coroutines.withContext
 import sh.hnet.watch.settings.R
 import sh.hnet.watch.settings.Route
 import sh.hnet.watch.settings.SettingsApplication
+import sh.hnet.watch.settings.security.PinFlowMessages
+import sh.hnet.watch.settings.security.PinTask
+import sh.hnet.watch.settings.security.pinFlow
+import sh.hnet.watch.settings.security.rememberPinFlow
 import sh.hnet.watch.settings.state.broadcasts
 import sh.hnet.watch.settings.state.settingState
 import sh.hnet.watch.settings.ui.AskDialog
@@ -75,6 +79,9 @@ fun SystemScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val version = remember { app.platform.property("ro.secondos.version") }
     var cantOpen by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
+    val lock by app.security.state.collectAsStateWithLifecycle()
+    val pin = rememberPinFlow(app)
+    val pinHint = stringResource(pin.step.hint)
     SettingsList(stringResource(R.string.title_system)) { spec ->
         item { NavRow(stringResource(R.string.title_language), spec, onClick = { go(Route.Language) }, value = languageName(locale), icon = R.drawable.ic_language) }
         item {
@@ -95,11 +102,21 @@ fun SystemScreen(app: SettingsApplication, go: (Route) -> Unit) {
             NavRow(stringResource(R.string.label_update), spec, onClick = { go(Route.Update) }, value = version.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.value_secondos, it) }, icon = R.drawable.ic_update, labelLines = 2)
         }
         item {
-            NavRow(stringResource(R.string.label_factory_reset), spec, onClick = { asking = true }, icon = R.drawable.ic_reset_settings, iconTint = MaterialTheme.colorScheme.error, labelLines = 2)
+            // With a PIN, the PIN first (SPEC §3.8, §3.11): the row hosts its keyboard
+            NavRow(
+                stringResource(R.string.label_factory_reset),
+                spec,
+                onClick = { if (lock.secure) pin.start(PinTask.CONFIRM) { asking = true } else asking = true },
+                modifier = Modifier.pinFlow(pin, pinHint),
+                icon = R.drawable.ic_reset_settings,
+                iconTint = MaterialTheme.colorScheme.error,
+                labelLines = 2,
+                enabled = !pin.busy,
+            )
         }
     }
     FailurePopup(cantOpen, stringResource(R.string.msg_cant_open), generic = true) { cantOpen = false }
-    // With a PIN the PIN comes first (stage 4)
+    PinFlowMessages(pin)
     AskDialog(
         visible = asking,
         title = stringResource(R.string.dialog_reset_title),

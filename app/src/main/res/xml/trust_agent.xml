@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings' trust agent (LOGIKA-4 §6): no settings page of its own – Security's switch turns it on and off -->
+<trust-agent xmlns:android="http://schemas.android.com/apk/res/android" />

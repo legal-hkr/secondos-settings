@@ -19,6 +19,7 @@ import sh.hnet.watch.settings.display.brightnessState
 import sh.hnet.watch.settings.display.brightnessValue
 import sh.hnet.watch.settings.location.locationValue
 import sh.hnet.watch.settings.openKeyboardOptions
+import sh.hnet.watch.settings.security.securityValue
 import sh.hnet.watch.settings.ui.FailurePopup
 import sh.hnet.watch.settings.ui.NavRow
 import sh.hnet.watch.settings.ui.SettingsList
@@ -80,6 +81,7 @@ fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
             )
         }
         item { NavRow(stringResource(R.string.title_location), spec, onClick = { go(Route.Location) }, value = locationValue(app), icon = R.drawable.ic_location_on) }
+        item { NavRow(stringResource(R.string.title_security), spec, onClick = { go(Route.Security) }, value = securityValue(app), icon = R.drawable.ic_lock) }
         item { NavRow(stringResource(R.string.title_keyboard), spec, onClick = { if (!openKeyboardOptions(context)) cantOpen = true }, icon = R.drawable.ic_keyboard) }
         item { NavRow(stringResource(R.string.title_system), spec, onClick = { go(Route.System) }, icon = R.drawable.ic_settings) }
         item {

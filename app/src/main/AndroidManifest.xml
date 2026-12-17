@@ -141,6 +141,13 @@
     <uses-permission
         android:name="android.permission.KILL_UID"
         tools:ignore="ProtectedPermissions" />
+    <!-- Stage 4 (LOGIKA-4 §6, §8): the trust agent behind "Blokuj po zdjęciu", and locking the watch when it is taken off -->
+    <uses-permission
+        android:name="android.permission.PROVIDE_TRUST_AGENT"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.LOCK_DEVICE"
+        tools:ignore="ProtectedPermissions" />
     <!-- System's "Zasilanie": the launcher's power menu (signature, SPEC §9 #7) -->
     <uses-permission android:name="sh.hnet.watch.launcher.permission.POWER_MENU" />
 
@@ -174,6 +181,8 @@
                 <action android:name="android.settings.LOCALE_SETTINGS" />
                 <action android:name="android.settings.INPUT_METHOD_SETTINGS" />
                 <action android:name="android.settings.LOCATION_SOURCE_SETTINGS" />
+                <!-- Stage 4 (LOGIKA-4 §4) -->
+                <action android:name="android.settings.SECURITY_SETTINGS" />
                 <action android:name="android.settings.APPLICATION_SETTINGS" />
                 <action android:name="android.settings.MANAGE_APPLICATIONS_SETTINGS" />
                 <action android:name="android.settings.APP_NOTIFICATION_SETTINGS" />
@@ -360,6 +369,39 @@
                 <action android:name="android.bluetooth.device.action.PAIRING_REQUEST" />
             </intent-filter>
         </receiver>
-        <!-- Settings' own DND schedules (owner's D19 A): their start or end (its own alarm), a restart, a change of time or time zone; only the system sends these -->
+
+        <!--
+          The screen lock other apps ask for (LOGIKA-4 §4): confirming the PIN (KeyguardManager sends it to Settings)
+          and setting one (an app that needs a screen lock), priority 1 as AOSP's Settings. Not single-task: the caller
+          waits for the result.
+        -->
+        <activity
+            android:name=".security.CredentialActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:priority="1">
+                <action android:name="android.app.action.CONFIRM_DEVICE_CREDENTIAL" />
+                <action android:name="android.app.action.SET_NEW_PASSWORD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          "Blokuj po zdjęciu" (LOGIKA-4 §6): Settings' trust agent, bound by the system only while a PIN is set and the
+          agent enabled, in a small process of its own (Settings' screens aren't kept in memory with it).
+        -->
+        <service
+            android:name=".system.OnBodyTrustAgent"
+            android:exported="true"
+            android:permission="android.permission.BIND_TRUST_AGENT"
+            android:process=":trust">
+            <intent-filter>
+                <action android:name="android.service.trust.TrustAgentService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.trust.trustagent"
+                android:resource="@xml/trust_agent" />
+        </service>
     </application>
 </manifest>

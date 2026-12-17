@@ -25,8 +25,10 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputModifierNode
+import androidx.compose.ui.platform.PlatformTextInputSessionScope
 import androidx.compose.ui.platform.establishTextInputSession
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
 /** What a field is for the keyboard (SPEC §2.3): its type, its action and its short hint ("Hasło", "PIN"). */
@@ -53,17 +55,24 @@ class TextEntryState {
  * The row as a text editor without a field on screen (LOGIKA §3): the keyboard is full screen and its preview shows the text, so the row only needs Compose's own text input session (`PlatformTextInputModifierNode`), whose `EditorInfo` it fills itself – the hint too, which Compose's text fields don't pass.
  */
 fun Modifier.textEntry(state: TextEntryState, spec: TextEntrySpec, onAction: (String) -> Unit): Modifier =
-    this then TextEntryElement(state, spec, onAction, state.session) then Modifier.focusRequester(state.focus).focusable()
+    this then TextEntryElement(state, spec, null, { onAction(it.toString()) }, state.session) then Modifier.focusRequester(state.focus).focusable()
+
+/**
+ * A PIN's typing (SPEC §3.11): as [textEntry], but the digits never become a `String` – [onTyped] gets the editor's own text, to make a credential of and clear – and the typing ends by itself once [complete] says the digits are all there (the fields that check themselves), as with the keyboard's action.
+ */
+fun Modifier.pinEntry(state: TextEntryState, spec: TextEntrySpec, complete: (CharSequence) -> Boolean, onTyped: (Editable) -> Unit): Modifier =
+    this then TextEntryElement(state, spec, complete, onTyped, state.session) then Modifier.focusRequester(state.focus).focusable()
 
 private data class TextEntryElement(
     val state: TextEntryState,
     val spec: TextEntrySpec,
-    val onAction: (String) -> Unit,
+    val complete: ((CharSequence) -> Boolean)?,
+    val onAction: (Editable) -> Unit,
     val session: Int,
 ) : ModifierNodeElement<TextEntryNode>() {
-    override fun create() = TextEntryNode(state, spec, onAction, session)
+    override fun create() = TextEntryNode(state, spec, complete, onAction, session)
 
-    override fun update(node: TextEntryNode) = node.update(state, spec, onAction, session)
+    override fun update(node: TextEntryNode) = node.update(state, spec, complete, onAction, session)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "textEntry"
@@ -73,16 +82,18 @@ private data class TextEntryElement(
 private class TextEntryNode(
     private var state: TextEntryState,
     private var spec: TextEntrySpec,
-    private var onAction: (String) -> Unit,
+    private var complete: ((CharSequence) -> Boolean)?,
+    private var onAction: (Editable) -> Unit,
     private var session: Int,
 ) : Modifier.Node(), PlatformTextInputModifierNode, FocusEventModifierNode {
     private var focused = false
     private var started = 0
     private var job: Job? = null
 
-    fun update(state: TextEntryState, spec: TextEntrySpec, onAction: (String) -> Unit, session: Int) {
+    fun update(state: TextEntryState, spec: TextEntrySpec, complete: ((CharSequence) -> Boolean)?, onAction: (Editable) -> Unit, session: Int) {
         this.state = state
         this.spec = spec
+        this.complete = complete
         this.onAction = onAction
         if (session != this.session) {
             this.session = session
@@ -100,32 +111,52 @@ private class TextEntryNode(
         stop()
     }
 
+    // The session while it runs: a field opened again in it restarts there (start)
+    private var input: PlatformTextInputSessionScope? = null
+
     private fun start() {
         started = session
-        job?.cancel()
         val text = SpannableStringBuilder(state.initial).also { Selection.setSelection(it, it.length) }
+        fun request(view: View) = object : PlatformTextInputMethodRequest {
+            override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
+                outAttributes.inputType = spec.inputType
+                outAttributes.imeOptions = spec.imeAction
+                outAttributes.hintText = spec.hint
+                outAttributes.initialSelStart = Selection.getSelectionStart(text)
+                outAttributes.initialSelEnd = Selection.getSelectionEnd(text)
+                return EntryConnection(view, text, { complete?.invoke(it) == true }, ::done)
+            }
+        }
+        val running = input
+        if (running != null) {
+            // The next field of the same typing ("Powtórz PIN" after "Nowy PIN"): the keyboard stays and restarts with
+            // the new field – a new request replaces the one before (Compose cancels it). Ending the session and starting
+            // another raced Android's hiding the keyboard against showing it, which sometimes won (owner's test).
+            running.launch { running.startInputMethod(request(running.view)) }
+            return
+        }
+        job?.cancel()
         job = coroutineScope.launch {
             establishTextInputSession {
-                val request = object : PlatformTextInputMethodRequest {
-                    override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
-                        outAttributes.inputType = spec.inputType
-                        outAttributes.imeOptions = spec.imeAction
-                        outAttributes.hintText = spec.hint
-                        outAttributes.initialSelStart = Selection.getSelectionStart(text)
-                        outAttributes.initialSelEnd = Selection.getSelectionEnd(text)
-                        return EntryConnection(view, text, ::done)
-                    }
+                input = this
+                try {
+                    // Compose restarts the keyboard on the request and shows it; ending the session hides it. The request
+                    // runs as a child, so a later one can replace it without ending the session.
+                    launch { startInputMethod(request(view)) }
+                    awaitCancellation()
+                } finally {
+                    input = null
                 }
-                // Compose restarts the keyboard on the request and shows it; ending the session hides it
-                startInputMethod(request)
             }
         }
     }
 
-    private fun done(text: String) {
-        // The session ends with the action: the keyboard closes and a later wake-up doesn't bring it back
-        stop()
+    private fun done(text: Editable) {
+        val asked = state.session
         onAction(text)
+        // The session ends with the action – the keyboard closes and a later wake-up doesn't bring it back – unless the
+        // row opened its field again at once, for the next step: that restarts within this session (start)
+        if (state.session == asked) stop()
     }
 
     private fun stop() {
@@ -137,10 +168,25 @@ private class TextEntryNode(
 /**
  * The keyboard's connection to the row's text: Android's own editing over an [Editable] (`BaseInputConnection` as a full editor), with what a text view adds itself – the selection reported after every change and the extracted text the keyboard's preview reads (and follows when it asks to monitor it).
  */
-private class EntryConnection(private val view: View, private val text: Editable, private val onAction: (String) -> Unit) : BaseInputConnection(view, true) {
+private class EntryConnection(
+    private val view: View,
+    private val text: Editable,
+    private val complete: (CharSequence) -> Boolean,
+    private val onAction: (Editable) -> Unit,
+) : BaseInputConnection(view, true) {
     private val input = view.context.getSystemService(InputMethodManager::class.java)
     private var batch = 0
     private var monitor = -1
+
+    // The action came: the row gets the text and a new typing gets a new connection; what still reaches this one (keys
+    // typed fast after a field ended itself) acts no more (review: a second action from the old connection)
+    private var ended = false
+
+    private fun act() {
+        if (ended) return
+        ended = true
+        onAction(text)
+    }
 
     override fun getEditable(): Editable = text
 
@@ -169,7 +215,7 @@ private class EntryConnection(private val view: View, private val text: Editable
                 if (start != end) text.delete(minOf(start, end), maxOf(start, end)) else if (start > 0) text.delete(start - 1, start)
                 endBatchEdit()
             }
-            KeyEvent.KEYCODE_ENTER -> onAction(text.toString())
+            KeyEvent.KEYCODE_ENTER -> act()
             // A dead key's accent (the combining bit, negative) types nothing
             else -> event.unicodeChar.takeIf { it > 0 }?.let { commitText(String(Character.toChars(it)), 1) }
         }
@@ -177,7 +223,7 @@ private class EntryConnection(private val view: View, private val text: Editable
     }
 
     override fun performEditorAction(actionCode: Int): Boolean {
-        onAction(text.toString())
+        act()
         return true
     }
 
@@ -191,8 +237,13 @@ private class EntryConnection(private val view: View, private val text: Editable
     }
 
     private fun report() {
+        // After the action nothing more is reported or acted on. The text is left as it is: closing the session itself
+        // calls in here (finishComposingText) before the row has read the text it was handed
+        if (ended) return
         input.updateSelection(view, Selection.getSelectionStart(text), Selection.getSelectionEnd(text), getComposingSpanStart(text), getComposingSpanEnd(text))
         if (monitor >= 0) input.updateExtractedText(view, monitor, extracted())
+        // A field that checks itself ends the typing once its text is whole, as the action would
+        if (complete(text)) act()
     }
 
     private fun extracted() = ExtractedText().apply {

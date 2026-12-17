@@ -37,11 +37,11 @@ import kotlinx.coroutines.withContext
 
 /** One choice of several (SPEC §2.2): `RadioButton`, the value as its secondary label. */
 @Composable
-fun TransformingLazyColumnItemScope.RadioRow(label: String, selected: Boolean, onSelect: () -> Unit, spec: TransformationSpec, value: String? = null) {
+fun TransformingLazyColumnItemScope.RadioRow(label: String, selected: Boolean, onSelect: () -> Unit, spec: TransformationSpec, modifier: Modifier = Modifier, value: String? = null) {
     RadioButton(
         selected = selected,
         onSelect = onSelect,
-        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+        modifier = modifier.fillMaxWidth().transformedHeight(this, spec),
         transformation = SurfaceTransformation(spec),
         secondaryLabel = value?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },

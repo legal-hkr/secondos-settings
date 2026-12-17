@@ -69,6 +69,9 @@ import sh.hnet.watch.settings.main.MainScreen
 import sh.hnet.watch.settings.system.WifiSecurity
 import sh.hnet.watch.settings.wifi.AddNetworkScreen
 import sh.hnet.watch.settings.wifi.SavedNetworksScreen
+import sh.hnet.watch.settings.security.LockNotificationsScreen
+import sh.hnet.watch.settings.security.ScreenLockScreen
+import sh.hnet.watch.settings.security.SecurityScreen
 import sh.hnet.watch.settings.wifi.SecurityPickerScreen
 import sh.hnet.watch.settings.wifi.WifiConnectScreen
 import sh.hnet.watch.settings.wifi.WifiDetailsScreen
@@ -156,6 +159,9 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.OpAccessApps> { route -> Root(backStack, route, onFinish) { OpAccessScreen(app, route.access) } }
                 entry<Route.OpAccessApp> { route -> Root(backStack, route, onFinish) { OpAccessAppScreen(app, route.access, route.packageName) } }
                 entry<Route.Location> { Root(backStack, it, onFinish) { LocationScreen(app, ::go) } }
+                entry<Route.Security> { Root(backStack, it, onFinish) { SecurityScreen(app, ::go) } }
+                entry<Route.ScreenLock> { Root(backStack, it, onFinish) { ScreenLockScreen(app) { back() } } }
+                entry<Route.LockNotifications> { Root(backStack, it, onFinish) { LockNotificationsScreen { back() } } }
             },
         )
     }

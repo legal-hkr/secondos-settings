@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -19,6 +20,10 @@ import sh.hnet.watch.settings.R
 import sh.hnet.watch.settings.Route
 import sh.hnet.watch.settings.SettingsApplication
 import sh.hnet.watch.settings.bluetooth.cleanName
+import sh.hnet.watch.settings.security.PinFlowMessages
+import sh.hnet.watch.settings.security.PinTask
+import sh.hnet.watch.settings.security.pinFlow
+import sh.hnet.watch.settings.security.rememberPinFlow
 import sh.hnet.watch.settings.ui.EditableRow
 import sh.hnet.watch.settings.ui.IconPopup
 import sh.hnet.watch.settings.ui.NavRow
@@ -68,6 +73,9 @@ fun AboutScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val nameEntry = remember { TextEntryState() }
     val taps = remember { BuildTaps() }
     var developerOn by remember { mutableStateOf(false) }
+    val lock by app.security.state.collectAsStateWithLifecycle()
+    val pin = rememberPinFlow(app)
+    val pinHint = stringResource(pin.step.hint)
     val version = remember { app.platform.property("ro.secondos.version") }
     val serial = remember { app.platform.serial() }
     val wifiMac = remember { app.wifi.control.deviceMac() }
@@ -94,12 +102,16 @@ fun AboutScreen(app: SettingsApplication, go: (Route) -> Unit) {
         if (version.isNotEmpty()) item { NavRow(stringResource(R.string.label_secondos), spec, onClick = {}, value = version) }
         item { NavRow(stringResource(R.string.label_android), spec, onClick = {}, value = stringResource(R.string.value_android, Build.VERSION.RELEASE, Build.VERSION.SECURITY_PATCH)) }
         item {
+            // With a PIN, the PIN before developer options go on (SPEC §3.9, §3.11): the row hosts its keyboard
             NavRow(stringResource(R.string.label_build), spec, onClick = {
-                if (!switches.developer && taps.tap(SystemClock.uptimeMillis())) {
-                    app.system.setDeveloper(true)
-                    developerOn = true
+                if (!switches.developer && !pin.busy && taps.tap(SystemClock.uptimeMillis())) {
+                    val enable = {
+                        app.system.setDeveloper(true)
+                        developerOn = true
+                    }
+                    if (lock.secure) pin.start(PinTask.CONFIRM, enable) else enable()
                 }
-            }, value = Build.ID)
+            }, modifier = Modifier.pinFlow(pin, pinHint), value = Build.ID)
         }
         serial?.let { item { NavRow(stringResource(R.string.label_serial), spec, onClick = {}, value = it) } }
         wifiMac?.let { item { NavRow(stringResource(R.string.label_wifi_mac), spec, onClick = {}, value = it) } }
@@ -110,6 +122,7 @@ fun AboutScreen(app: SettingsApplication, go: (Route) -> Unit) {
         item { NavRow(stringResource(R.string.title_licenses), spec, onClick = { go(Route.Licenses) }, icon = R.drawable.ic_gavel) }
     }
     IconPopup(developerOn, stringResource(R.string.msg_developer_on), R.drawable.ic_code) { developerOn = false }
+    PinFlowMessages(pin)
 }
 
 /** Storage as the box says it: whole gigabytes, "8 GB". */

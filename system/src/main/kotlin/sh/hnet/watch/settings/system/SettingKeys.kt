@@ -25,6 +25,9 @@ object SettingKeys {
     const val SAVER_TRIGGER_LEVEL = Settings.Global.LOW_POWER_MODE_TRIGGER_LEVEL
     const val SAVER_OFF_WHEN_CHARGED = Settings.Global.LOW_POWER_MODE_STICKY_AUTO_DISABLE_ENABLED
 
+    /** Locked notifications with full content, 1/0 (`Secure`, SPEC §3.11): otherwise as each app marks them (LOGIKA-4 D36). */
+    const val LOCK_SCREEN_PRIVATE_NOTIFICATIONS = Settings.Secure.LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS
+
     /** Show taps and pointer location (`System`, developer options). */
     const val SHOW_TOUCHES = Settings.System.SHOW_TOUCHES
     const val POINTER_LOCATION = Settings.System.POINTER_LOCATION

@@ -33,6 +33,13 @@
 -dontwarn android.os.IDeviceIdleController$Stub
 -dontwarn com.android.internal.os.BatterySipper$DrainType
 -dontwarn com.android.internal.os.BatteryStatsHelper
+# Stage 4 (LOGIKA-4): the screen lock and the trust agent
+-dontwarn android.service.trust.TrustAgentService
+-dontwarn com.android.internal.widget.ILockSettings
+-dontwarn com.android.internal.widget.LockPatternUtils
+-dontwarn com.android.internal.widget.LockPatternUtils$CheckCredentialProgressCallback
+-dontwarn com.android.internal.widget.LockPatternUtils$RequestThrottledException
+-dontwarn com.android.internal.widget.LockscreenCredential
 
 # Settings implements WifiManager.ActionListener (system API) in :system's WifiActionListener: R8 doesn't know the
 # interface, so it took the methods for unused and dropped them – Wi-Fi's first answer crashed the app (AbstractMethodError,
@@ -46,6 +53,10 @@
 # request (WifiManager.NetworkRequestMatchCallback) and to clearing an app's cache or data (IPackageDataObserver).
 -keep class sh.hnet.watch.settings.system.NetworkRequestMatches { *; }
 -keep class sh.hnet.watch.settings.system.DataObserver { *; }
+
+# Settings' trust agent extends TrustAgentService (system API), a service R8 doesn't know: it would take the agent's
+# overrides (onCreate, onDestroy) for unused methods. Kept whole, as the system binds and calls it.
+-keep class sh.hnet.watch.settings.system.OnBodyTrustAgent { *; }
 
 # Enum values are stored by name: keep the names as written.
 -keepclassmembers enum sh.hnet.** {
