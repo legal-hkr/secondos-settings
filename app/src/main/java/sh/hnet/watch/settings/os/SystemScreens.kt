@@ -60,7 +60,7 @@ import sh.hnet.watch.settings.ui.SettingsList
 import sh.hnet.watch.settings.ui.SwitchRow
 
 /** The languages SecondOS has (SPEC §3.8), each named in itself. */
-private val LANGUAGES = listOf(Locale.forLanguageTag("en-US") to "English", Locale.forLanguageTag("pl-PL") to "Polski")
+internal val LANGUAGES = listOf(Locale.forLanguageTag("en-US") to "English", Locale.forLanguageTag("pl-PL") to "Polski")
 
 /** The launcher's power menu (SPEC §9, change #7): exported under a signature permission Settings holds. */
 private const val POWER_MENU_ACTION = "sh.hnet.watch.launcher.action.POWER_MENU"
@@ -147,7 +147,7 @@ private fun autoTime() = LocalContext.current.contentResolver.let { resolver ->
 
 /** The clock while shown: a tick each minute, and at once when the time, the zone or the format changes. */
 @Composable
-private fun now(): Long {
+internal fun now(): Long {
     val context = LocalContext.current.applicationContext
     val tick by remember { context.broadcasts(Intent.ACTION_TIME_TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED) }.collectAsStateWithLifecycle(null)
     val format by settingState(Settings.System.getUriFor(Settings.System.TIME_12_24)) { Settings.System.getString(context.contentResolver, Settings.System.TIME_12_24) }
@@ -155,7 +155,7 @@ private fun now(): Long {
 }
 
 /** "Warszawa (UTC+1)": the zone's city in the language, its current offset. */
-private fun zoneText(zone: TimeZone, locale: Locale, at: Long, format: (String, String) -> String): String = format(cityName(zone.id, locale), offsetText(zone.getOffset(at)))
+internal fun zoneText(zone: TimeZone, locale: Locale, at: Long, format: (String, String) -> String): String = format(cityName(zone.id, locale), offsetText(zone.getOffset(at)))
 
 private fun cityName(id: String, locale: Locale): String = TimeZoneNames.getInstance(ULocale.forLocale(locale)).getExemplarLocationName(id) ?: fallbackCity(id)
 

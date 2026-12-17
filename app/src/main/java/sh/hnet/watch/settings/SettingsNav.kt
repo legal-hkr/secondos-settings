@@ -70,6 +70,12 @@ import sh.hnet.watch.settings.system.WifiSecurity
 import sh.hnet.watch.settings.wifi.AddNetworkScreen
 import sh.hnet.watch.settings.wifi.SavedNetworksScreen
 import sh.hnet.watch.settings.security.LockNotificationsScreen
+import sh.hnet.watch.settings.setup.SetupDateTimeScreen
+import sh.hnet.watch.settings.setup.SetupDoneScreen
+import sh.hnet.watch.settings.setup.SetupFlow
+import sh.hnet.watch.settings.setup.SetupLanguageScreen
+import sh.hnet.watch.settings.setup.SetupPinScreen
+import sh.hnet.watch.settings.setup.SetupTimeZoneScreen
 import sh.hnet.watch.settings.security.ScreenLockScreen
 import sh.hnet.watch.settings.security.SecurityScreen
 import sh.hnet.watch.settings.wifi.SecurityPickerScreen
@@ -82,7 +88,19 @@ import sh.hnet.watch.settings.wifi.WifiScreen
  * Settings' navigation (LOGIKA §2): Back is a swipe to the right. Deeper screens are Wear's swipe-dismissable scenes; the first one closes Settings with its own swipe, the app below showing through the translucent window (on Android 11 Wear's scenes leave the first screen to the platform, which has no swipe of its own, checked 15 Dec 2026).
  */
 @Composable
-fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, onFinish: () -> Unit, onPermissionChanged: (Grant) -> Unit = {}) {
+fun SettingsNav(
+    backStack: SnapshotStateList<Route>,
+    app: SettingsApplication,
+    onFinish: () -> Unit,
+    onPermissionChanged: (Grant) -> Unit = {},
+    rootDismissable: Boolean = true,
+    setup: SetupFlow? = null,
+) {
+    // The first run has nothing to leave to: its first screen isn't swiped away (rootDismissable false)
+    val rootFinish = if (rootDismissable) onFinish else null
+    // The lists Wi-Fi's and the time zone's sub-screens return to: Settings' own, or the first run's step
+    val wifiList = if (setup != null) Route.SetupWifi else Route.Wifi
+    val zoneScreen = if (setup != null) Route.SetupTimeZone else Route.DateTime
     // The hidden network form's security: shared by the form and its picker, WPA2/WPA3 for every new form (SPEC §3.2.5)
     var addSecurity by remember { mutableStateOf(WifiSecurity.PSK) }
     fun go(route: Route) {
@@ -100,8 +118,8 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
             entryProvider = entryProvider {
                 entry<Route.Main> { Root(backStack, it, onFinish) { MainScreen(app, ::go) } }
                 entry<Route.Wifi> { Root(backStack, it, onFinish) { WifiScreen(app, ::go) } }
-                entry<Route.WifiConnect> { route -> Root(backStack, route, onFinish) { WifiConnectScreen(app, route.ssid, route.security, onConnected = { backTo(backStack, Route.Wifi, onFinish) }) } }
-                entry<Route.WifiAdd> { Root(backStack, it, onFinish) { AddNetworkScreen(app, addSecurity, onSecurity = { go(Route.WifiAddSecurity) }, onConnected = { backTo(backStack, Route.Wifi, onFinish) }) } }
+                entry<Route.WifiConnect> { route -> Root(backStack, route, onFinish) { WifiConnectScreen(app, route.ssid, route.security, onConnected = { backTo(backStack, wifiList, onFinish) }) } }
+                entry<Route.WifiAdd> { Root(backStack, it, onFinish) { AddNetworkScreen(app, addSecurity, onSecurity = { go(Route.WifiAddSecurity) }, onConnected = { backTo(backStack, wifiList, onFinish) }) } }
                 entry<Route.WifiAddSecurity> { Root(backStack, it, onFinish) { SecurityPickerScreen(addSecurity) { chosen -> addSecurity = chosen; back() } } }
                 entry<Route.WifiDetails> { route -> Root(backStack, route, onFinish) { WifiDetailsScreen(app, route.ssid, route.security, onMac = { go(Route.WifiMac(route.ssid, route.security)) }, onForgotten = { back() }) } }
                 entry<Route.WifiMac> { route -> Root(backStack, route, onFinish) { WifiMacScreen(app, route.ssid, route.security) { back() } } }
@@ -141,7 +159,7 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.Date> { Root(backStack, it, onFinish) { DateScreen(app) { back() } } }
                 entry<Route.Time> { Root(backStack, it, onFinish) { TimeScreen(app) { back() } } }
                 entry<Route.TimeZoneRegions> { Root(backStack, it, onFinish) { TimeZoneRegionsScreen(::go) } }
-                entry<Route.TimeZoneCities> { route -> Root(backStack, route, onFinish) { TimeZoneCitiesScreen(app, route.region) { backTo(backStack, Route.DateTime, onFinish) } } }
+                entry<Route.TimeZoneCities> { route -> Root(backStack, route, onFinish) { TimeZoneCitiesScreen(app, route.region) { backTo(backStack, zoneScreen, onFinish) } } }
                 entry<Route.TimeFormat> { Root(backStack, it, onFinish) { TimeFormatScreen(app) { back() } } }
                 entry<Route.Update> { Root(backStack, it, onFinish) { UpdateScreen(app) } }
                 entry<Route.Apps> { Root(backStack, it, onFinish) { AppsScreen(app, ::go) } }
@@ -159,6 +177,18 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
                 entry<Route.OpAccessApps> { route -> Root(backStack, route, onFinish) { OpAccessScreen(app, route.access) } }
                 entry<Route.OpAccessApp> { route -> Root(backStack, route, onFinish) { OpAccessAppScreen(app, route.access, route.packageName) } }
                 entry<Route.Location> { Root(backStack, it, onFinish) { LocationScreen(app, ::go) } }
+                if (setup != null) {
+                    // Only from the step on top: a second tap during the transition doesn't push the next step twice (review)
+                    fun next(step: Route) {
+                        if (backStack.lastOrNull() == step) go(setup.next(step))
+                    }
+                    entry<Route.SetupLanguage> { Root(backStack, it, rootFinish) { SetupLanguageScreen(app) { next(it) } } }
+                    entry<Route.SetupWifi> { Root(backStack, it, rootFinish) { WifiScreen(app, ::go, onNext = { next(it) }) } }
+                    entry<Route.SetupTimeZone> { Root(backStack, it, rootFinish) { SetupTimeZoneScreen(::go) { next(it) } } }
+                    entry<Route.SetupDateTime> { Root(backStack, it, rootFinish) { SetupDateTimeScreen(::go) { next(it) } } }
+                    entry<Route.SetupPin> { Root(backStack, it, rootFinish) { SetupPinScreen(app) { next(it) } } }
+                    entry<Route.SetupDone> { Root(backStack, it, rootFinish) { SetupDoneScreen(app, setup.finish) } }
+                }
                 entry<Route.Security> { Root(backStack, it, onFinish) { SecurityScreen(app, ::go) } }
                 entry<Route.ScreenLock> { Root(backStack, it, onFinish) { ScreenLockScreen(app) { back() } } }
                 entry<Route.LockNotifications> { Root(backStack, it, onFinish) { LockNotificationsScreen { back() } } }
@@ -169,8 +199,8 @@ fun SettingsNav(backStack: SnapshotStateList<Route>, app: SettingsApplication, o
 
 /** The stack's first screen closes Settings with a swipe of its own; the others are left to Wear's scenes. */
 @Composable
-private fun Root(backStack: List<Route>, route: Route, onFinish: () -> Unit, content: @Composable () -> Unit) {
-    if (backStack.firstOrNull() != route) {
+private fun Root(backStack: List<Route>, route: Route, onFinish: (() -> Unit)?, content: @Composable () -> Unit) {
+    if (backStack.firstOrNull() != route || onFinish == null) {
         content()
         return
     }

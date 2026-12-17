@@ -70,6 +70,14 @@ sealed interface Route {
     data object Security : Route
     data object ScreenLock : Route
     data object LockNotifications : Route
+
+    // The first run (LOGIKA-5a), in SetupActivity
+    data object SetupLanguage : Route
+    data object SetupWifi : Route
+    data object SetupTimeZone : Route
+    data object SetupDateTime : Route
+    data object SetupPin : Route
+    data object SetupDone : Route
 }
 
 /** Where an intent of Android's (SPEC §5, LOGIKA §11, §17) leads: a screen, or the keyboard's own options. */

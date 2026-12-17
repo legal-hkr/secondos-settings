@@ -63,9 +63,11 @@ import sh.hnet.watch.settings.ui.switchValue
 import sh.hnet.watch.settings.ui.TextEntrySpec
 import sh.hnet.watch.settings.ui.TextEntryState
 
-/** The Wi-Fi list (SPEC §3.2.1): the switch, the networks, "Dodaj sieć", "Zapisane sieci". Scans on entering and every 10 s while on screen. */
+/**
+ * The Wi-Fi list (SPEC §3.2.1): the switch, the networks, "Dodaj sieć", "Zapisane sieci". Scans on entering and every 10 s while on screen. [onNext]: the first run's step (S24) – its "Dalej", connected or not.
+ */
 @Composable
-fun WifiScreen(app: SettingsApplication, go: (Route) -> Unit) {
+fun WifiScreen(app: SettingsApplication, go: (Route) -> Unit, onNext: (() -> Unit)? = null) {
     val state by app.wifi.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -77,7 +79,10 @@ fun WifiScreen(app: SettingsApplication, go: (Route) -> Unit) {
         }
     }
     val entries = state.entries()
-    SettingsList(stringResource(R.string.title_wifi)) { spec ->
+    SettingsList(
+        stringResource(R.string.title_wifi),
+        edgeButton = onNext?.let { next -> { EdgeButton(onClick = next) { Text(stringResource(R.string.button_next)) } } },
+    ) { spec ->
         item {
             SwitchRow(stringResource(R.string.title_wifi), state.switch.on, app.wifi::setEnabled, spec, value = switchValue(state.switch, R.string.state_on_n, R.string.state_off_n), enabled = !state.switch.busy)
         }

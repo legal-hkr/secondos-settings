@@ -28,6 +28,9 @@ object SettingKeys {
     /** Locked notifications with full content, 1/0 (`Secure`, SPEC §3.11): otherwise as each app marks them (LOGIKA-4 D36). */
     const val LOCK_SCREEN_PRIVATE_NOTIFICATIONS = Settings.Secure.LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS
 
+    /** The user went through the first run (`Secure`, 1/0): what AOSP's Provision sets, with `Global.DEVICE_PROVISIONED`. */
+    const val USER_SETUP_COMPLETE = Settings.Secure.USER_SETUP_COMPLETE
+
     /** Show taps and pointer location (`System`, developer options). */
     const val SHOW_TOUCHES = Settings.System.SHOW_TOUCHES
     const val POINTER_LOCATION = Settings.System.POINTER_LOCATION

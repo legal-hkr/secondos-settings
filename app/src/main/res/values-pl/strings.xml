@@ -336,4 +336,13 @@
     <string name="value_app_name_only">Tylko nazwa aplikacji</string>
     <string name="value_full_content">Pełna treść</string>
     <string name="value_on_wrist">Na nadgarstku</string>
+
+    <!-- Pierwsze uruchomienie (etap 5a, SPEC §4, S24) -->
+    <string name="button_next">Dalej</string>
+    <string name="button_skip">Pomiń</string>
+    <string name="msg_setup_no_network">Bez połączenia z siecią czas nie ustawi się sam.</string>
+    <string name="msg_setup_pin">PIN chroni dane zegarka. Można go ustawić także później w Ustawieniach.</string>
+    <string name="label_set_pin">Ustaw PIN</string>
+    <string name="value_pin_set">PIN ustawiony</string>
+    <string name="title_done">Gotowe</string>
 </resources>
