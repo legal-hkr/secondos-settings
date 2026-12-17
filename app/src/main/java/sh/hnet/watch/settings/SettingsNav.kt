@@ -66,6 +66,8 @@ import sh.hnet.watch.settings.developer.ScaleScreen
 import sh.hnet.watch.settings.developer.WirelessPairScreen
 import sh.hnet.watch.settings.developer.WirelessScreen
 import sh.hnet.watch.settings.main.MainScreen
+import sh.hnet.watch.settings.phone.PairingScreen
+import sh.hnet.watch.settings.phone.PhoneScreen
 import sh.hnet.watch.settings.system.WifiSecurity
 import sh.hnet.watch.settings.wifi.AddNetworkScreen
 import sh.hnet.watch.settings.wifi.SavedNetworksScreen
@@ -155,7 +157,9 @@ fun SettingsNav(
                 entry<Route.BatteryUsage> { Root(backStack, it, onFinish) { BatteryUsageScreen(app, ::go) } }
                 entry<Route.System> { Root(backStack, it, onFinish) { SystemScreen(app, ::go) } }
                 entry<Route.Language> { Root(backStack, it, onFinish) { LanguageScreen(app) } }
-                entry<Route.DateTime> { Root(backStack, it, onFinish) { DateTimeScreen(::go) } }
+                entry<Route.DateTime> { Root(backStack, it, onFinish) { DateTimeScreen(app, ::go) } }
+                entry<Route.Phone> { Root(backStack, it, onFinish) { PhoneScreen(app, ::go) } }
+                entry<Route.PhonePairing> { Root(backStack, it, onFinish) { PairingScreen(app, onDone = { back() }) } }
                 entry<Route.Date> { Root(backStack, it, onFinish) { DateScreen(app) { back() } } }
                 entry<Route.Time> { Root(backStack, it, onFinish) { TimeScreen(app) { back() } } }
                 entry<Route.TimeZoneRegions> { Root(backStack, it, onFinish) { TimeZoneRegionsScreen(::go) } }

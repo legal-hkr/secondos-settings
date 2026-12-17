@@ -160,7 +160,7 @@
     <string name="font_largest">Largest</string>
     <string name="label_font_sample">Sample text</string>
     <string name="label_always_on">Always-on screen</string>
-    <string name="value_later">Later</string>
+    <string name="value_later">Coming later</string>
     <string name="duration_seconds">%d s</string>
     <string name="duration_minutes">%d min</string>
     <string name="duration_hours">%d h</string>

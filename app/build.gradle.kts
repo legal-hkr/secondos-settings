@@ -67,6 +67,8 @@ tasks.configureEach {
 
 dependencies {
     implementation(project(":system"))
+    // The pairing QR code (watch-link SPEC §5.1): the encoder only, Apache 2.0
+    implementation(libs.zxing.core)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

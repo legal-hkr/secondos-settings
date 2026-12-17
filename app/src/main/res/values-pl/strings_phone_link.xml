@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The phone link (watch-link SPEC §8.1), stage 1. -->
+<resources>
+    <string name="title_phone">Telefon</string>
+    <string name="phone_none">Niesparowany</string>
+    <string name="phone_connect">Połącz</string>
+    <string name="phone_pairing_code_qr">Kod QR</string>
+    <string name="phone_bluetooth_turning_on">Włączanie Bluetootha…</string>
+    <string name="phone_connecting">Łączenie…</string>
+    <string name="phone_connected_to">Połączono z %s</string>
+    <string name="phone_not_connected">Nie połączono</string>
+    <string name="phone_state_connected">%s, połączono</string>
+    <string name="phone_not_connected_title">Telefon – brak połączenia</string>
+    <string name="phone_last_seen">Ostatnio: %s</string>
+    <string name="phone_today_at">dziś, %s</string>
+    <string name="phone_yesterday_at">wczoraj, %s</string>
+    <string name="phone_battery">Bateria telefonu</string>
+    <string name="phone_battery_value">%d%%</string>
+    <string name="phone_battery_charging">%d%%, ładowanie</string>
+    <string name="phone_notifications">Powiadomienia z telefonu</string>
+    <string name="phone_media">Sterowanie muzyką</string>
+    <string name="phone_time">Czas i strefa czasowa</string>
+    <string name="phone_health">Dane o zdrowiu</string>
+    <string name="phone_forget">Zapomnij</string>
+    <string name="phone_forget_title">Zapomnieć telefon?</string>
+    <string name="phone_forget_text">Zegarek zapomni telefon od razu. Telefon zapomni ten zegarek przy najbliższym połączeniu.</string>
+    <string name="phone_removed_on_phone">Usunięto na telefonie</string>
+    <string name="phone_update_app_title">Zaktualizuj aplikację w telefonie</string>
+    <string name="phone_update_app_text">Aplikacja w telefonie obsługuje najwyżej SecondOS %s.</string>
+    <string name="phone_update_watch_title">Zaktualizuj zegarek</string>
+    <string name="phone_update_watch_text">Aplikacja w telefonie wymaga co najmniej SecondOS %s.</string>
+    <string name="time_auto_from_phone">Z telefonu</string>
+    <string name="time_zone_from_phone">Strefa czasowa z telefonu</string>
+</resources>

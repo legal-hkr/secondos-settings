@@ -1,5 +1,6 @@
 package sh.hnet.watch.settings
 
+import sh.hnet.watch.settings.phone.PhoneLink
 import android.app.Application
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ class SettingsApplication : Application(), WristTextHost {
     val system by lazy { SystemState(this, scope) }
     val adb by lazy { AdbControl(this) }
     val platform by lazy { PlatformControl(this) }
+    val phone by lazy { PhoneLink(this, scope) }
     val apps by lazy { AppCatalog(this) }
     val notifications by lazy { NotificationControl() }
     val zen by lazy { ZenControl(this) }

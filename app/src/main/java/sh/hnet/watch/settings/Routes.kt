@@ -7,6 +7,8 @@ import sh.hnet.watch.settings.system.WifiSecurity
 /** Settings' screens (SPEC §3): the back stack's keys. */
 sealed interface Route {
     data object Main : Route
+    data object Phone : Route
+    data object PhonePairing : Route
     data object Wifi : Route
     data class WifiConnect(val ssid: String, val security: WifiSecurity) : Route
     data object WifiAdd : Route

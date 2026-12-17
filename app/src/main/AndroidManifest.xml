@@ -17,6 +17,8 @@
         android:protectionLevel="signature" />
 
     <!-- Wi-Fi: the list, connecting, the saved networks (NETWORK_SETTINGS: platform key; no scan throttling, and scan results without location, WifiPermissionsUtil) -->
+    <!-- The phone link: the bridge's state, pairing, forgetting (sh.hnet.watch.bridge, platform key) -->
+    <uses-permission android:name="sh.hnet.watch.permission.BRIDGE" />
     <!-- The trust agent keeps the processor up for the 3 s between taking the watch off and locking it. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

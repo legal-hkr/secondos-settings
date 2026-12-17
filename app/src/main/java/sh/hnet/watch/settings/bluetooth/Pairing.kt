@@ -55,6 +55,15 @@ import sh.hnet.watch.settings.system.startActivityForUser
 class PairingRequestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != BluetoothDevice.ACTION_PAIRING_REQUEST) return
+        // The phone pairing from the pairing screen (D49 A): the watch pairs "without a code" and accepts it by itself
+        val address = BluetoothControl.addressOf(intent)
+        if (address != null && BluetoothControl.variantOf(intent) == PairingVariant.CONSENT) {
+            val app = context.applicationContext as SettingsApplication
+            if (app.phone.claimsPairing(address)) {
+                app.bluetooth.control.confirmPairing(address, true)
+                return
+            }
+        }
         context.startActivityForUser(Intent(context, BluetoothPairingActivity::class.java).putExtras(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
 }

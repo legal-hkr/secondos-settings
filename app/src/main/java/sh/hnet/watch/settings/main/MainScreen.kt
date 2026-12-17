@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.NumberFormat
 import sh.hnet.watch.settings.R
 import sh.hnet.watch.settings.Route
+import sh.hnet.watch.settings.phone.phoneValue
 import sh.hnet.watch.settings.SettingsApplication
 import sh.hnet.watch.settings.battery.batteryIcon
 import sh.hnet.watch.settings.battery.batteryLevel
@@ -54,7 +55,11 @@ fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
         else -> stringResource(R.string.state_on_m)
     }
 
+    val phone by app.phone.state.collectAsStateWithLifecycle()
+
     SettingsList(stringResource(R.string.app_name)) { spec ->
+        // The phone first (S23); not in an image without the bridge
+        if (phone.available) item { NavRow(stringResource(R.string.title_phone), spec, onClick = { go(Route.Phone) }, value = phoneValue(phone), icon = R.drawable.ic_mobile) }
         item { NavRow(stringResource(R.string.title_wifi), spec, onClick = { go(Route.Wifi) }, value = wifiValue, icon = R.drawable.ic_wifi) }
         item { NavRow(stringResource(R.string.title_bluetooth), spec, onClick = { go(Route.Bluetooth) }, value = bluetoothValue, icon = R.drawable.ic_bluetooth) }
         // No secondary label: the rows above show the radios (SPEC §3.1)

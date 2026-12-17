@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The phone link (watch-link SPEC §8.1), stage 1. -->
+<resources>
+    <string name="title_phone">Phone</string>
+    <string name="phone_none">Not paired</string>
+    <string name="phone_connect">Connect</string>
+    <string name="phone_pairing_code_qr">QR code</string>
+    <string name="phone_bluetooth_turning_on">Turning on Bluetooth…</string>
+    <string name="phone_connecting">Connecting…</string>
+    <string name="phone_connected_to">Connected to %s</string>
+    <string name="phone_not_connected">Not connected</string>
+    <string name="phone_state_connected">%s, connected</string>
+    <string name="phone_not_connected_title">Phone – not connected</string>
+    <string name="phone_last_seen">Last seen: %s</string>
+    <string name="phone_today_at">today, %s</string>
+    <string name="phone_yesterday_at">yesterday, %s</string>
+    <string name="phone_battery">Phone battery</string>
+    <string name="phone_battery_value">%d%%</string>
+    <string name="phone_battery_charging">%d%%, charging</string>
+    <string name="phone_notifications">Phone notifications</string>
+    <string name="phone_media">Music controls</string>
+    <string name="phone_time">Time and time zone</string>
+    <string name="phone_health">Health data</string>
+    <string name="phone_forget">Forget</string>
+    <string name="phone_forget_title">Forget the phone?</string>
+    <string name="phone_forget_text">The watch forgets the phone right away. The phone forgets this watch the next time it connects.</string>
+    <string name="phone_removed_on_phone">Removed on the phone</string>
+    <string name="phone_update_app_title">Update the phone app</string>
+    <string name="phone_update_app_text">The phone app supports up to SecondOS %s.</string>
+    <string name="phone_update_watch_title">Update the watch</string>
+    <string name="phone_update_watch_text">The phone app needs at least SecondOS %s.</string>
+    <string name="time_auto_from_phone">From the phone</string>
+    <string name="time_zone_from_phone">Time zone from the phone</string>
+</resources>

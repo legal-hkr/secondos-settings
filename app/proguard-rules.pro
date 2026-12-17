@@ -70,3 +70,7 @@
 # Stack traces stay readable enough to report
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# The time and zone detectors: the manual date, time and zone go through them (bridge LOGIKA-1 §6)
+-dontwarn android.app.timedetector.**
+-dontwarn android.app.timezonedetector.**

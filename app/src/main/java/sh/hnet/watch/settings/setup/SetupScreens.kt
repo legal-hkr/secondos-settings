@@ -1,6 +1,5 @@
 package sh.hnet.watch.settings.setup
 
-import android.app.AlarmManager
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
@@ -166,7 +165,7 @@ fun SetupDoneScreen(app: SettingsApplication, onFinish: () -> Unit) {
 /** The zone [language] suggests (Polish: Warsaw), in place of the factory one only: a zone chosen by hand stays. */
 private fun suggestZone(app: SettingsApplication, language: String) {
     val suggested = SetupSteps.suggestedZone(language) ?: return
-    if (TimeZone.getDefault().id in FACTORY_ZONES) app.getSystemService(AlarmManager::class.java).setTimeZone(suggested)
+    if (TimeZone.getDefault().id in FACTORY_ZONES) app.platform.setManualZone(suggested)
 }
 
 /** Android's zone on new data (no `persist.sys.timezone`): GMT, which a suggested zone may replace. */

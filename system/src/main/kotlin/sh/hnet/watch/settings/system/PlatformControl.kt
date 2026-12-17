@@ -1,5 +1,7 @@
 package sh.hnet.watch.settings.system
 
+import android.app.timedetector.TimeDetector
+import android.app.timezonedetector.TimeZoneDetector
 import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -27,6 +29,28 @@ class PlatformControl(private val context: Context) {
     /** Airplane mode (system API, `NETWORK_AIRPLANE_MODE`): Android's default radios, as the launcher. */
     fun setAirplaneMode(on: Boolean) {
         context.getSystemService(ConnectivityManager::class.java).setAirplaneMode(on)
+    }
+
+    /**
+     * The time set by hand, as AOSP 11's Settings sets it (LOGIKA-1 §6): through the time detector
+     * (`SUGGEST_MANUAL_TIME_AND_ZONE`), the same mechanism the bridge feeds with the phone's time.
+     */
+    fun setManualTime(utcMillis: Long) {
+        // Android 11 takes a time set by hand only with "Automatycznie" off (TimeDetectorStrategyImpl), as AOSP's
+        // Settings turns it off before its pickers: the first run's date step sets it by hand (owner's test, 17 Dec
+        // 2026: the time set there was ignored). Pairing a phone turns it on again (the bridge).
+        Settings.Global.putInt(context.contentResolver, Settings.Global.AUTO_TIME, 0)
+        context.getSystemService(TimeDetector::class.java)?.suggestManualTime(TimeDetector.createManualTimeSuggestion(utcMillis, "SecondOS Settings"))
+    }
+
+    /**
+     * The zone set by hand, through the zone detector. Android 11 takes it only while automatic zone is off
+     * (`TimeZoneDetectorStrategyImpl`): SecondOS's default is off (the watch has no mobile network), and it is
+     * switched off here too for a watch set up before that default.
+     */
+    fun setManualZone(zoneId: String) {
+        Settings.Global.putInt(context.contentResolver, Settings.Global.AUTO_TIME_ZONE, 0)
+        context.getSystemService(TimeZoneDetector::class.java)?.suggestManualTimeZone(TimeZoneDetector.createManualTimeZoneSuggestion(zoneId, "SecondOS Settings"))
     }
 
     /** A system property (system API). */

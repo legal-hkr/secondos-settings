@@ -1,6 +1,6 @@
 package sh.hnet.watch.settings.os
 
-import android.app.AlarmManager
+import sh.hnet.watch.settings.phone.LinkContract
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.icu.text.TimeZoneNames
@@ -161,8 +161,12 @@ private fun cityName(id: String, locale: Locale): String = TimeZoneNames.getInst
 
 /** Date and time (SPEC §3.8): automatic from the network, or the date and time set by hand; the zone; the format. */
 @Composable
-fun DateTimeScreen(go: (Route) -> Unit) {
+fun DateTimeScreen(app: SettingsApplication, go: (Route) -> Unit) {
     val context = LocalContext.current
+    val phone by app.phone.state.collectAsStateWithLifecycle()
+    // With a phone (watch SPEC §3.4): the time comes from it, and its zone while "Strefa czasowa z telefonu" is on
+    val timeFromPhone = phone.paired && phone.timeFromPhone
+    val zoneFromPhone = timeFromPhone && phone.zoneFromPhone
     val locale = LocalConfiguration.current.locales[0]
     val auto by autoTime()
     val time = now()
@@ -171,12 +175,22 @@ fun DateTimeScreen(go: (Route) -> Unit) {
     val timeFormat by settingState(Settings.System.getUriFor(Settings.System.TIME_12_24)) { Settings.System.getString(context.contentResolver, Settings.System.TIME_12_24) }
     SettingsList(stringResource(R.string.title_date_time)) { spec ->
         item {
-            SwitchRow(stringResource(R.string.label_automatic_n), auto, { Settings.Global.putInt(context.contentResolver, Settings.Global.AUTO_TIME, if (it) 1 else 0) }, spec, value = stringResource(R.string.value_from_network))
+            SwitchRow(
+                stringResource(R.string.label_automatic_n),
+                auto,
+                { Settings.Global.putInt(context.contentResolver, Settings.Global.AUTO_TIME, if (it) 1 else 0) },
+                spec,
+                // The source only while it applies (review: "Z telefonu" showed with the switch off too)
+                value = if (auto) stringResource(if (timeFromPhone) R.string.time_auto_from_phone else R.string.value_from_network) else null,
+            )
+        }
+        if (timeFromPhone) {
+            item { SwitchRow(stringResource(R.string.time_zone_from_phone), phone.zoneFromPhone, { app.phone.setFlag(LinkContract.FLAG_ZONE, it) }, spec, labelLines = 2) }
         }
         item { NavRow(stringResource(R.string.label_date), spec, onClick = { go(Route.Date) }, value = DateFormat.getMediumDateFormat(context).format(time), enabled = !auto) }
         item { NavRow(stringResource(R.string.label_time), spec, onClick = { go(Route.Time) }, value = DateFormat.getTimeFormat(context).format(time), enabled = !auto) }
         item {
-            NavRow(stringResource(R.string.title_time_zone), spec, onClick = { go(Route.TimeZoneRegions) }, value = zoneText(zone, locale, time) { city, offset -> zoneFormat.format(city, offset) }, labelLines = 2)
+            NavRow(stringResource(R.string.title_time_zone), spec, onClick = { go(Route.TimeZoneRegions) }, value = zoneText(zone, locale, time) { city, offset -> zoneFormat.format(city, offset) }, labelLines = 2, enabled = !zoneFromPhone)
         }
         item { NavRow(stringResource(R.string.title_time_format), spec, onClick = { go(Route.TimeFormat) }, value = stringResource(formatName(timeFormat)), labelLines = 2) }
     }
@@ -194,7 +208,7 @@ fun DateScreen(app: SettingsApplication, onDone: () -> Unit) {
     val today = remember { LocalDate.now() }
     DatePicker(initialDate = today, onDatePicked = { date ->
         val at = LocalDateTime.of(date, LocalTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        app.getSystemService(AlarmManager::class.java).setTime(at)
+        app.platform.setManualTime(at)
         onDone()
     })
 }
@@ -205,7 +219,7 @@ fun TimeScreen(app: SettingsApplication, onDone: () -> Unit) {
     val now = remember { LocalTime.now() }
     TimePicker(initialTime = now, onTimePicked = { time ->
         val at = LocalDateTime.of(LocalDate.now(), time.withSecond(0).withNano(0)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        app.getSystemService(AlarmManager::class.java).setTime(at)
+        app.platform.setManualTime(at)
         onDone()
     })
 }
@@ -240,7 +254,7 @@ fun TimeZoneCitiesScreen(app: SettingsApplication, prefix: String, onDone: () ->
     SettingsList(stringResource(region.label)) { spec ->
         items(cities.orEmpty(), key = { it.first }) { (id, city) ->
             RadioRow(city, id == current, {
-                app.getSystemService(AlarmManager::class.java).setTimeZone(id)
+                app.platform.setManualZone(id)
                 onDone()
             }, spec, value = offsetText(TimeZone.getTimeZone(id).getOffset(now)))
         }
