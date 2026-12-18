@@ -51,5 +51,6 @@ object LinkContract {
     const val FLAG_TIME = "from_phone_time"
     const val FLAG_ZONE = "zone_from_phone"
     const val FLAG_NOTIFICATIONS = "from_phone_notifications"
+    const val FLAG_MEDIA = "from_phone_media"
     const val VALUE = "value"
 }
