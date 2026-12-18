@@ -33,6 +33,7 @@ data class PhoneState(
     val qr: String? = null,
     val code: String? = null,
     val timeFromPhone: Boolean = true,
+    val notificationsFromPhone: Boolean = true,
     val zoneFromPhone: Boolean = true,
 )
 
@@ -77,6 +78,7 @@ class PhoneLink(private val context: Context, private val scope: CoroutineScope)
             qr = b.getString(LinkContract.QR),
             code = b.getString(LinkContract.CODE),
             timeFromPhone = b.getBoolean(LinkContract.FLAG_TIME, true),
+            notificationsFromPhone = b.getBoolean(LinkContract.FLAG_NOTIFICATIONS, true),
             zoneFromPhone = b.getBoolean(LinkContract.FLAG_ZONE, true),
         )
     }

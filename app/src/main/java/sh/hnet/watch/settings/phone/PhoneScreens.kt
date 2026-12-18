@@ -127,7 +127,7 @@ fun PhoneScreen(app: SettingsApplication, go: (Route) -> Unit) {
                 }
             }
             // The watch's own switches; a stage not built yet shows "Wkrótce" (SPEC §3.3)
-            item { SwitchRow(stringResource(R.string.phone_notifications), false, {}, spec, value = stringResource(R.string.value_later), enabled = false, labelLines = 2) }
+            item { SwitchRow(stringResource(R.string.phone_notifications), state.notificationsFromPhone, { app.phone.setFlag(LinkContract.FLAG_NOTIFICATIONS, it) }, spec, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_media), false, {}, spec, value = stringResource(R.string.value_later), enabled = false, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_time), state.timeFromPhone, { app.phone.setFlag(LinkContract.FLAG_TIME, it) }, spec, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_health), false, {}, spec, value = stringResource(R.string.value_later), enabled = false, labelLines = 2) }

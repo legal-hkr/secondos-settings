@@ -50,5 +50,6 @@ object LinkContract {
     // Flags (the watch's own switches of S23 and S15), get in STATE, set with SET_FLAG(arg = key, "value")
     const val FLAG_TIME = "from_phone_time"
     const val FLAG_ZONE = "zone_from_phone"
+    const val FLAG_NOTIFICATIONS = "from_phone_notifications"
     const val VALUE = "value"
 }
