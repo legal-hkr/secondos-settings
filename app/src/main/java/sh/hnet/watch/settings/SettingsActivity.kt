@@ -73,6 +73,23 @@ class Navigation : ViewModel() {
 }
 
 /**
+ * The launcher's options (SPEC §3.1 "Ekran główny", launcher LOGIKA §21): its own activity, in Settings' task, so Back
+ * and the swipe return here – not in a new task, which would take the home's. False when it can't be opened.
+ */
+fun openLauncherOptions(context: Context): Boolean = try {
+    // The launcher only: no other app answers this action in its place (review)
+    context.startActivity(Intent(LAUNCHER_OPTIONS_ACTION).setPackage(LAUNCHER_PACKAGE))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
+}
+
+private const val LAUNCHER_OPTIONS_ACTION = "sh.hnet.watch.launcher.action.OPTIONS"
+private const val LAUNCHER_PACKAGE = "sh.hnet.watch.launcher"
+
+/**
  * The keyboard's options: the settings activity the system's input method declares (`android:settingsActivity`, owner's D8). False when there is none or it can't be opened.
  */
 fun openKeyboardOptions(context: Context): Boolean {

@@ -154,6 +154,8 @@
         tools:ignore="ProtectedPermissions" />
     <!-- System's "Zasilanie": the launcher's power menu (signature, SPEC §9 #7) -->
     <uses-permission android:name="sh.hnet.watch.launcher.permission.POWER_MENU" />
+    <!-- The launcher's options activity ("Ekran główny"), under its signature permission -->
+    <uses-permission android:name="sh.hnet.watch.permission.OPTIONS" />
 
     <application
         android:name=".SettingsApplication"

@@ -126,6 +126,8 @@
     </plurals>
 
     <!-- Etap 2: lista główna -->
+    <!-- The launcher's options (SPEC §3.1) -->
+    <string name="title_launcher">Ekran główny</string>
     <string name="title_display">Wyświetlacz</string>
     <string name="title_vibration_notifications">Wibracje i powiadomienia</string>
     <string name="title_battery">Bateria</string>

@@ -20,6 +20,7 @@ import sh.hnet.watch.settings.display.brightnessState
 import sh.hnet.watch.settings.display.brightnessValue
 import sh.hnet.watch.settings.location.locationValue
 import sh.hnet.watch.settings.openKeyboardOptions
+import sh.hnet.watch.settings.openLauncherOptions
 import sh.hnet.watch.settings.security.securityValue
 import sh.hnet.watch.settings.ui.FailurePopup
 import sh.hnet.watch.settings.ui.NavRow
@@ -28,7 +29,7 @@ import sh.hnet.watch.settings.ui.SwitchRow
 import sh.hnet.watch.settings.wifi.WifiStatus
 
 /**
- * The main list (SPEC §3.1) with the rows of stages 1–3: Wi-Fi, Bluetooth, airplane mode, Display, Vibration and notifications, Apps, Battery, Location, the keyboard, System, About, and developer options while they are on. "Ekran główny" comes with the launcher's options.
+ * The main list (SPEC §3.1): the phone, Wi-Fi, Bluetooth, airplane mode, Display, Vibration and notifications, Apps, Battery, Location, Security, the launcher's options ("Ekran główny"), the keyboard, System, About, and developer options while they are on.
  */
 @Composable
 fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
@@ -87,6 +88,7 @@ fun MainScreen(app: SettingsApplication, go: (Route) -> Unit) {
         }
         item { NavRow(stringResource(R.string.title_location), spec, onClick = { go(Route.Location) }, value = locationValue(app), icon = R.drawable.ic_location_on) }
         item { NavRow(stringResource(R.string.title_security), spec, onClick = { go(Route.Security) }, value = securityValue(app), icon = R.drawable.ic_lock) }
+        item { NavRow(stringResource(R.string.title_launcher), spec, onClick = { if (!openLauncherOptions(context)) cantOpen = true }, icon = R.drawable.ic_watch) }
         item { NavRow(stringResource(R.string.title_keyboard), spec, onClick = { if (!openKeyboardOptions(context)) cantOpen = true }, icon = R.drawable.ic_keyboard) }
         item { NavRow(stringResource(R.string.title_system), spec, onClick = { go(Route.System) }, icon = R.drawable.ic_settings) }
         item {

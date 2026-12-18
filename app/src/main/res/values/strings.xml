@@ -135,6 +135,8 @@
     </plurals>
 
     <!-- Stage 2: the main list -->
+    <!-- The launcher's options (SPEC §3.1) -->
+    <string name="title_launcher">Launcher</string>
     <string name="title_display">Display</string>
     <string name="title_vibration_notifications">Vibration and notifications</string>
     <string name="title_battery">Battery</string>
