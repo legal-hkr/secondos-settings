@@ -15,8 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -195,9 +198,12 @@ private fun lastSeen(context: Context, time: Long): String {
  * The pairing screen (watch SPEC §3.2.2): Bluetooth on, the QR code and the nine digits, full brightness and no
  * timeout while they show; "Łączenie…" with the phone's name while the phone sets up; "Połączono z …", then the phone
  * page. A failure shows "Nie połączono" and the next code. Leaving ends pairing.
+ *
+ * [onWithout]: the first run's phone step (§3.5) – the same screen, with "Bez telefonu" as its last action, reached by
+ * scrolling (the code leaves it no room at rest).
  */
 @Composable
-fun PairingScreen(app: SettingsApplication, onDone: () -> Unit) {
+fun PairingScreen(app: SettingsApplication, onDone: () -> Unit, onWithout: (() -> Unit)? = null) {
     val state by app.phone.state.collectAsStateWithLifecycle()
     val bluetooth by app.bluetooth.state.collectAsStateWithLifecycle()
     var started by remember { mutableStateOf(false) }
@@ -237,13 +243,14 @@ fun PairingScreen(app: SettingsApplication, onDone: () -> Unit) {
     val showing = state.pairing == LinkContract.PAIRING_SHOWING && state.qr != null && state.code != null && bluetooth.enabled
     FullBrightness(showing)
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val connecting = state.pairing == LinkContract.PAIRING_CONNECTING || state.pairing == LinkContract.PAIRING_CONNECTED
+    val pages: @Composable () -> Unit = {
         // The code travels with its phase: the outgoing page keeps drawing while it fades, and by then the state has
         // no code any more (owner's test, 17 Dec 2026: an empty QR code crashed Settings on every pairing)
         Crossfade(
             targetState = when {
                 !bluetooth.enabled -> PairingView(if (showTurningOn) Phase.TURNING_ON else Phase.NOTHING)
-                state.pairing == LinkContract.PAIRING_CONNECTING || state.pairing == LinkContract.PAIRING_CONNECTED -> PairingView(Phase.CONNECTING)
+                connecting -> PairingView(Phase.CONNECTING)
                 showing -> PairingView(Phase.CODE, state.qr.orEmpty(), state.code.orEmpty())
                 else -> PairingView(Phase.NOTHING)
             },
@@ -255,6 +262,29 @@ fun PairingScreen(app: SettingsApplication, onDone: () -> Unit) {
                 Phase.CONNECTING -> Progress(null, stringResource(R.string.phone_connecting), state.name)
                 Phase.CODE -> PairingCode(view.qr, view.code)
                 Phase.NOTHING -> Unit
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (onWithout == null) {
+            pages()
+        } else {
+            // One item as tall as the screen, the code where it always is; the button follows it
+            val list = rememberTransformingLazyColumnState()
+            val height = LocalConfiguration.current.screenHeightDp.dp
+            ScreenScaffold(
+                scrollState = list,
+                timeText = {},
+                edgeButton = {
+                    // Not while a phone is connecting: that pairing ends with the phone, not without it
+                    EdgeButton(onClick = onWithout, enabled = !connecting, colors = ButtonDefaults.filledTonalButtonColors()) {
+                        Text(stringResource(R.string.setup_without_phone))
+                    }
+                },
+            ) { padding ->
+                TransformingLazyColumn(state = list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
+                    item { Box(Modifier.fillMaxWidth().height(height)) { pages() } }
+                }
             }
         }
     }

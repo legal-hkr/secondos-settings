@@ -76,6 +76,7 @@ import sh.hnet.watch.settings.setup.SetupDateTimeScreen
 import sh.hnet.watch.settings.setup.SetupDoneScreen
 import sh.hnet.watch.settings.setup.SetupFlow
 import sh.hnet.watch.settings.setup.SetupLanguageScreen
+import sh.hnet.watch.settings.setup.SetupPhoneScreen
 import sh.hnet.watch.settings.setup.SetupPinScreen
 import sh.hnet.watch.settings.setup.SetupTimeZoneScreen
 import sh.hnet.watch.settings.security.ScreenLockScreen
@@ -187,6 +188,7 @@ fun SettingsNav(
                         if (backStack.lastOrNull() == step) go(setup.next(step))
                     }
                     entry<Route.SetupLanguage> { Root(backStack, it, rootFinish) { SetupLanguageScreen(app) { next(it) } } }
+                    entry<Route.SetupPhone> { Root(backStack, it, rootFinish) { SetupPhoneScreen(app) { next(it) } } }
                     entry<Route.SetupWifi> { Root(backStack, it, rootFinish) { WifiScreen(app, ::go, onNext = { next(it) }) } }
                     entry<Route.SetupTimeZone> { Root(backStack, it, rootFinish) { SetupTimeZoneScreen(::go) { next(it) } } }
                     entry<Route.SetupDateTime> { Root(backStack, it, rootFinish) { SetupDateTimeScreen(::go) { next(it) } } }

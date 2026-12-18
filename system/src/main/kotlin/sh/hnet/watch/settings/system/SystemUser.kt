@@ -2,6 +2,7 @@ package sh.hnet.watch.settings.system
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.UserHandle
 
 /*
@@ -12,8 +13,8 @@ import android.os.UserHandle
  */
 
 /** Starts an activity for the user on the watch (`startActivityAsUser`, hidden). */
-fun Context.startActivityForUser(intent: Intent) {
-    startActivityAsUser(intent, UserHandle.CURRENT)
+fun Context.startActivityForUser(intent: Intent, options: Bundle? = null) {
+    startActivityAsUser(intent, options, UserHandle.CURRENT)
 }
 
 /** Sends a broadcast to every user's apps, as the system's own time broadcasts. */

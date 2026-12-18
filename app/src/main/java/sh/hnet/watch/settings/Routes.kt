@@ -75,6 +75,7 @@ sealed interface Route {
 
     // The first run (LOGIKA-5a), in SetupActivity
     data object SetupLanguage : Route
+    data object SetupPhone : Route
     data object SetupWifi : Route
     data object SetupTimeZone : Route
     data object SetupDateTime : Route

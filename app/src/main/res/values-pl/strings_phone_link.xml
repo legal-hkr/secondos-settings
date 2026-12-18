@@ -31,4 +31,7 @@
     <string name="phone_update_watch_text">Aplikacja w telefonie wymaga co najmniej SecondOS %s.</string>
     <string name="time_auto_from_phone">Z telefonu</string>
     <string name="time_zone_from_phone">Strefa czasowa z telefonu</string>
+
+    <!-- The first run's phone step (watch SPEC §3.5) -->
+    <string name="setup_without_phone">Bez telefonu</string>
 </resources>
