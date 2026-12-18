@@ -54,14 +54,40 @@ class Stage4Test {
     }
 
     @Test
-    fun `taking the watch off locks it only after it was worn`() {
+    fun `taking the watch off locks it only after it was trusted on the wrist`() {
         val wrist = WristState()
         // Off first (unlocked on a desk): nothing
-        assertEquals(WristAction.NONE, wrist.reading(false))
-        assertEquals(WristAction.TRUST, wrist.reading(true))
-        assertEquals(WristAction.LOCK, wrist.reading(false))
-        // Off again: already locked
-        assertEquals(WristAction.NONE, wrist.reading(false))
-        assertEquals(WristAction.TRUST, wrist.reading(true))
+        assertEquals(WristAction.NONE, wrist.reading(false, unlocked = true))
+        assertEquals(WristAction.TRUST, wrist.reading(true, unlocked = true))
+        assertEquals(WristAction.LOCK, wrist.reading(false, unlocked = true))
+        // Off again: already locking
+        assertEquals(WristAction.NONE, wrist.reading(false, unlocked = false))
+        // Back within the delay, still unlocked: trusted again
+        assertEquals(WristAction.TRUST, wrist.reading(true, unlocked = true))
+    }
+
+    @Test
+    fun `a locked watch put on is trusted only after the PIN`() {
+        val wrist = WristState()
+        assertEquals(WristAction.NONE, wrist.reading(true, unlocked = false))
+        // Never trusted: taking it off again locks nothing more
+        assertEquals(WristAction.NONE, wrist.reading(false, unlocked = false))
+        assertEquals(WristAction.NONE, wrist.unlocked())
+        assertEquals(WristAction.NONE, wrist.reading(true, unlocked = false))
+        assertEquals(WristAction.TRUST, wrist.unlocked())
+        // Once: the keyguard going again changes nothing
+        assertEquals(WristAction.NONE, wrist.unlocked())
+        assertEquals(WristAction.LOCK, wrist.reading(false, unlocked = true))
+    }
+
+    @Test
+    fun `trust refused because the watch locked meanwhile isn't counted`() {
+        val wrist = WristState()
+        assertEquals(WristAction.TRUST, wrist.reading(true, unlocked = true))
+        wrist.refused()
+        // Never trusted: taking it off locks nothing more, and the next PIN trusts it
+        assertEquals(WristAction.NONE, wrist.reading(false, unlocked = false))
+        assertEquals(WristAction.NONE, wrist.reading(true, unlocked = false))
+        assertEquals(WristAction.TRUST, wrist.unlocked())
     }
 }

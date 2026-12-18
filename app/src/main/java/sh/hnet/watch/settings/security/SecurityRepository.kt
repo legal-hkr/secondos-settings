@@ -12,7 +12,7 @@ import sh.hnet.watch.settings.system.Pin
 import sh.hnet.watch.settings.system.PinCheck
 
 /** The screen lock as the screens show it (SPEC §3.11). [pinLength]: 0 when unknown. */
-data class LockInfo(val secure: Boolean = false, val pinLength: Int = 0, val lockOffWrist: Boolean = false)
+data class LockInfo(val secure: Boolean = false, val pinLength: Int = 0)
 
 /**
  * The screen lock for every screen of the process (LOGIKA-4 §4): read off the main thread (binder calls into `LockSettingsService`), again after each change of ours and when a screen asks (a PIN may be set another way, e.g. `adb shell locksettings`).
@@ -22,7 +22,11 @@ class SecurityRepository(val control: LockControl, private val scope: CoroutineS
     val state: StateFlow<LockInfo> = info.asStateFlow()
 
     init {
-        refresh()
+        scope.launch {
+            // A PIN set another way, or before the watch locked only off the wrist (LOGIKA-4 §12)
+            withContext(Dispatchers.IO) { control.syncWristLock() }
+            reload()
+        }
     }
 
     fun refresh() {
@@ -38,12 +42,5 @@ class SecurityRepository(val control: LockControl, private val scope: CoroutineS
 
     suspend fun removePin(current: Pin): Boolean = withContext(Dispatchers.IO) { control.removePin(current) }.also { info.value = read() }
 
-    fun setLockOffWrist(on: Boolean) {
-        scope.launch {
-            withContext(Dispatchers.IO) { control.setLockOffWrist(on) }
-            info.value = read()
-        }
-    }
-
-    private suspend fun read() = withContext(Dispatchers.IO) { LockInfo(control.isSecure, control.pinLength, control.lockOffWrist) }
+    private suspend fun read() = withContext(Dispatchers.IO) { LockInfo(control.isSecure, control.pinLength) }
 }

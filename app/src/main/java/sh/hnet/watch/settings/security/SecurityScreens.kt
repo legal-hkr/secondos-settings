@@ -16,7 +16,6 @@ import sh.hnet.watch.settings.system.SettingKeys
 import sh.hnet.watch.settings.ui.NavRow
 import sh.hnet.watch.settings.ui.RadioRow
 import sh.hnet.watch.settings.ui.SettingsList
-import sh.hnet.watch.settings.ui.SwitchRow
 
 /** The main list's value for Security (SPEC §3.1): "PIN" or "Brak blokady". */
 @Composable
@@ -36,7 +35,7 @@ private fun privateNotifications(): Boolean {
 }
 
 /**
- * Security (SPEC §3.11, S21): without a PIN one row; with it, lock when taken off, changing the PIN (the current one first, then the new one twice) and what locked notifications show.
+ * Security (SPEC §3.11, S21): without a PIN one row; with it, changing the PIN (the current one first, then the new one twice) and what locked notifications show. A watch with a PIN locks when taken off the wrist, with no switch for it (owner, 18 Dec 2026: locking whenever the screen goes off makes no sense on a watch).
  */
 @Composable
 fun SecurityScreen(app: SettingsApplication, go: (Route) -> Unit) {
@@ -56,16 +55,6 @@ fun SecurityScreen(app: SettingsApplication, go: (Route) -> Unit) {
             )
         }
         if (lock.secure) {
-            item {
-                SwitchRow(
-                    stringResource(R.string.label_lock_off_wrist),
-                    lock.lockOffWrist,
-                    app.security::setLockOffWrist,
-                    spec,
-                    value = stringResource(R.string.value_off_wrist),
-                    labelLines = 2,
-                )
-            }
             item {
                 NavRow(
                     stringResource(R.string.label_change_pin),

@@ -332,8 +332,7 @@
     <string name="error_wrong_pin">Nieprawidłowy PIN</string>
     <string name="msg_try_again_in">Spróbuj ponownie za %s</string>
     <string name="error_lock_not_changed">Nie udało się zmienić blokady ekranu</string>
-    <string name="label_lock_off_wrist">Blokuj po zdjęciu</string>
-    <string name="value_off_wrist">Z nadgarstka</string>
+    <string name="msg_pin_every_4_hours">Zegarek prosi o PIN co 4 godziny, także na ręce.</string>
     <string name="label_change_pin">Zmień PIN</string>
     <string name="value_app_name_only">Tylko nazwa aplikacji</string>
     <string name="value_full_content">Pełna treść</string>

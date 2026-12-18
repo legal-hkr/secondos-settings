@@ -28,6 +28,13 @@ object SettingKeys {
     /** Locked notifications with full content, 1/0 (`Secure`, SPEC §3.11): otherwise as each app marks them (LOGIKA-4 D36). */
     const val LOCK_SCREEN_PRIVATE_NOTIFICATIONS = Settings.Secure.LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS
 
+    /**
+     * The lock of a watch worn on the wrist (`Secure`, LOGIKA-4 §12): how long after the screen goes off the keyguard locks (ms; AOSP's default when unset is [LOCK_AFTER_TIMEOUT_DEFAULT]), and locking at once when trust ends, 1/0 (`TrustManagerService`).
+     */
+    const val LOCK_AFTER_TIMEOUT = Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT
+    const val LOCK_AFTER_TIMEOUT_DEFAULT = 5_000
+    const val LOCK_WHEN_TRUST_LOST = Settings.Secure.LOCK_SCREEN_WHEN_TRUST_LOST
+
     /** The user went through the first run (`Secure`, 1/0): what AOSP's Provision sets, with `Global.DEVICE_PROVISIONED`. */
     const val USER_SETUP_COMPLETE = Settings.Secure.USER_SETUP_COMPLETE
 

@@ -145,7 +145,7 @@
     <uses-permission
         android:name="android.permission.KILL_UID"
         tools:ignore="ProtectedPermissions" />
-    <!-- Stage 4 (LOGIKA-4 §6, §8): the trust agent behind "Blokuj po zdjęciu", and locking the watch when it is taken off -->
+    <!-- Stage 4 (LOGIKA-4 §6, §8): the trust agent that keeps a worn watch unlocked, and locking the watch when it is taken off -->
     <uses-permission
         android:name="android.permission.PROVIDE_TRUST_AGENT"
         tools:ignore="ProtectedPermissions" />
@@ -411,7 +411,7 @@
         </activity>
 
         <!--
-          "Blokuj po zdjęciu" (LOGIKA-4 §6): Settings' trust agent, bound by the system only while a PIN is set and the
+          Lock when taken off (LOGIKA-4 §6, §12): Settings' trust agent, bound by the system only while a PIN is set and the
           agent enabled, in a small process of its own (Settings' screens aren't kept in memory with it).
         -->
         <service

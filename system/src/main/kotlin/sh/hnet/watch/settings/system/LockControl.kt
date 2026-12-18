@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.RemoteException
 import android.os.UserHandle
+import android.provider.Settings
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockscreenCredential
 
@@ -40,6 +41,8 @@ sealed interface PinCheck {
 
 /**
  * The screen lock, as AOSP's Settings sets it (`ChooseLockPassword`, `ConfirmLockPassword`; LOGIKA-4 §4): `LockPatternUtils` (hidden) against `LockSettingsService`, which allows the system uid (`ACCESS_KEYGUARD_SECURE_STORAGE`). The checks and the writes block on Gatekeeper and the disk: never on the main thread (`LockPatternUtils` refuses it for checks).
+ *
+ * A watch with a PIN locks when it is taken off the wrist, and only then (owner, 18 Dec 2026; LOGIKA-4 §12): see [syncWristLock].
  */
 class LockControl(private val context: Context) {
     private val utils = LockPatternUtils(context)
@@ -82,7 +85,7 @@ class LockControl(private val context: Context) {
     }
 
     /**
-     * Sets [new] as the PIN in place of [current] (null: no PIN yet), keeps its length for the keyguard, and on the first PIN switches lock-when-taken-off on (the switch's default, SPEC §3.11; Android enables system trust agents only on a new data partition). False when Android refused (a wrong [current]: check it first).
+     * Sets [new] as the PIN in place of [current] (null: no PIN yet), keeps its length for the keyguard and sets the watch to lock off the wrist ([syncWristLock]). False when Android refused (a wrong [current]: check it first).
      */
     fun setPin(new: Pin, current: Pin?): Boolean {
         val length = new.length
@@ -95,14 +98,17 @@ class LockControl(private val context: Context) {
         }
         if (!ok) return false
         storeLength(length)
-        if (current == null) setLockOffWrist(true)
+        syncWristLock()
         return true
     }
 
     /** Removes the PIN (the screen lock goes with it); [current] is the set one. */
     fun removePin(current: Pin): Boolean {
         val ok = refused { LockscreenCredential.createNone().use { utils.setLockCredential(it, current.credential, user) } }
-        if (ok) storeLength(0)
+        if (ok) {
+            storeLength(0)
+            syncWristLock()
+        }
         return ok
     }
 
@@ -116,12 +122,30 @@ class LockControl(private val context: Context) {
         false
     }
 
-    /** Lock when taken off (SPEC §3.11): Settings' trust agent is among the enabled ones (`LockPatternUtils.setEnabledTrustAgents`, as AOSP's list of agents). */
-    val lockOffWrist: Boolean get() = agent in utils.getEnabledTrustAgents(user).orEmpty()
+    /**
+     * Sets Android's lock to what a watch needs (LOGIKA-4 §12), from whether a PIN is set; writes only what differs, so it can run whenever the state may be stale (a PIN set another way, an image from before this rule).
+     *
+     * With a PIN: Settings' trust agent is enabled (`LockPatternUtils.setEnabledTrustAgents`, as AOSP's list of agents; Android enables system agents by itself only on a new data partition); the keyguard doesn't lock because the screen went off (AOSP's "lock after" at its longest, the power key not locking at once) – on the wrist a trusted watch has no keyguard at all – and Android locks at once when trust ends (`LOCK_SCREEN_WHEN_TRUST_LOST`). A watch asleep without trust is locked by SecondOS's SystemUI (`WatchLockPolicy`).
+     *
+     * Without a PIN: AOSP's defaults, the agent not enabled.
+     */
+    fun syncWristLock() {
+        try {
+            val secure = utils.isSecure(user)
+            val agents = utils.getEnabledTrustAgents(user).orEmpty()
+            if ((agent in agents) != secure) utils.setEnabledTrustAgents(if (secure) agents + agent else agents - agent, user)
+            if (utils.getPowerButtonInstantlyLocks(user) == secure) utils.setPowerButtonInstantlyLocks(!secure, user)
+            putSecure(SettingKeys.LOCK_AFTER_TIMEOUT, if (secure) Int.MAX_VALUE else SettingKeys.LOCK_AFTER_TIMEOUT_DEFAULT, SettingKeys.LOCK_AFTER_TIMEOUT_DEFAULT)
+            putSecure(SettingKeys.LOCK_WHEN_TRUST_LOST, if (secure) 1 else 0, 0)
+        } catch (e: RuntimeException) {
+            // The lock service's failures arrive as runtime exceptions: the next sync sets it
+            logFailure("Lock off the wrist", e)
+        }
+    }
 
-    fun setLockOffWrist(on: Boolean) {
-        val others = utils.getEnabledTrustAgents(user).orEmpty().filter { it != agent }
-        utils.setEnabledTrustAgents(if (on) others + agent else others, user)
+    private fun putSecure(key: String, value: Int, default: Int) {
+        val resolver = context.contentResolver
+        if (Settings.Secure.getInt(resolver, key, default) != value) Settings.Secure.putInt(resolver, key, value)
     }
 
     private val agent = ComponentName(context, OnBodyTrustAgent::class.java)

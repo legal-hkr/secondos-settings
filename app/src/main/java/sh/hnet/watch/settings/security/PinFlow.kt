@@ -12,7 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import sh.hnet.watch.settings.R
@@ -92,6 +98,10 @@ class PinFlow(private val security: SecurityRepository, private val scope: Corou
     var error by mutableStateOf<PinError?>(null)
         private set
 
+    /** A first PIN was just set: the note that the watch asks for it every 4 hours, on the wrist too, is up (owner, 18 Dec 2026); the flow ends when it is read ([noticeRead]). */
+    var notice by mutableStateOf(false)
+        private set
+
     /** A check or a change is under way: typing waits for it. */
     var busy by mutableStateOf(false)
         private set
@@ -110,7 +120,7 @@ class PinFlow(private val security: SecurityRepository, private val scope: Corou
 
     /** Starts [task]; [onDone] runs once it has succeeded, while the screen is still there. */
     fun start(task: PinTask, onDone: () -> Unit) {
-        if (busy) return
+        if (busy || notice) return
         reset()
         this.task = task
         this.onDone = onDone
@@ -158,6 +168,13 @@ class PinFlow(private val security: SecurityRepository, private val scope: Corou
         error = null
         next?.let(::open)
         next = null
+    }
+
+    /** The note was read: the flow is done. */
+    fun noticeRead() {
+        if (!notice) return
+        notice = false
+        finish()
     }
 
     /** Drops what the flow holds and zeroes it (a new start). */
@@ -252,7 +269,12 @@ class PinFlow(private val security: SecurityRepository, private val scope: Corou
                 busy = false
             }
             if (disposed) return@launch
-            if (ok) finish() else fail(PinError.Failed, null)
+            when {
+                !ok -> fail(PinError.Failed, null)
+                // A first PIN: what it means on a watch, before going on
+                task == PinTask.SET -> notice = true
+                else -> finish()
+            }
         }
     }
 
@@ -291,7 +313,7 @@ fun Modifier.pinFlow(flow: PinFlow, hint: String): Modifier = pinEntry(
     flow::typed,
 )
 
-/** The flow's pop-ups (SPEC §3.11: a momentary error is a pop-up). */
+/** The flow's pop-ups (SPEC §3.11: a momentary error is a pop-up), and the note after a first PIN. */
 @Composable
 fun PinFlowMessages(flow: PinFlow) {
     val error = flow.error
@@ -310,4 +332,13 @@ fun PinFlowMessages(flow: PinFlow) {
     val shown = remember { mutableStateOf("") }
     if (text != null) shown.value = text
     FailurePopup(error != null, shown.value, generic = true) { flow.errorShown() }
+    // Swiped away or confirmed: read either way
+    AlertDialog(
+        visible = flow.notice,
+        onDismissRequest = flow::noticeRead,
+        icon = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
+        title = { Text(stringResource(R.string.value_pin_set), textAlign = TextAlign.Center) },
+        text = { Text(stringResource(R.string.msg_pin_every_4_hours), textAlign = TextAlign.Center) },
+        edgeButton = { AlertDialogDefaults.EdgeButton(onClick = flow::noticeRead) },
+    )
 }
