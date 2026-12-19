@@ -47,6 +47,7 @@ object OptionsContract {
     const val LANGUAGE = "language"
     const val TIME_FORMAT = "time_format"
     const val WATCH_NAME = "watch_name"
+    const val ABOUT_ID = "about_id"
     const val ABOUT_MODEL = "about_model"
     const val ABOUT_SECONDOS = "about_secondos"
     const val ABOUT_ANDROID = "about_android"

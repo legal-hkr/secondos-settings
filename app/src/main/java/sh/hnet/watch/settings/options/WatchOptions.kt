@@ -98,6 +98,8 @@ class WatchOptions(private val app: SettingsApplication) {
         val name = Settings.Global.getString(resolver, Settings.Global.DEVICE_NAME).orEmpty().ifEmpty { app.platform.bluetoothName().orEmpty() }
         add(Option(OptionsContract.WATCH_NAME, string = name))
         fun told(key: String, read: () -> String?) = constant(key, read)?.let { add(Option(key, string = it, writable = false)) }
+        // Which watch this is ([watchId]): not shown, for what the phone keeps by watch
+        told(OptionsContract.ABOUT_ID) { watchId(app.platform.serial()) }
         told(OptionsContract.ABOUT_MODEL) { "${Build.MANUFACTURER} ${Build.MODEL}" }
         told(OptionsContract.ABOUT_SECONDOS) { app.platform.property("ro.secondos.version") }
         told(OptionsContract.ABOUT_ANDROID) { Build.VERSION.RELEASE }
