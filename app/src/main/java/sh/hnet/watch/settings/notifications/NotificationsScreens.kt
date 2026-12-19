@@ -57,7 +57,7 @@ enum class VibrationKind(val key: String, @StringRes val title: Int) {
     TOUCH(SettingKeys.TOUCH_VIBRATION, R.string.label_touch_vibration),
 }
 
-private val STRENGTHS = listOf(SettingKeys.INTENSITY_OFF, SettingKeys.INTENSITY_LOW, SettingKeys.INTENSITY_MEDIUM, SettingKeys.INTENSITY_HIGH)
+internal val STRENGTHS = listOf(SettingKeys.INTENSITY_OFF, SettingKeys.INTENSITY_LOW, SettingKeys.INTENSITY_MEDIUM, SettingKeys.INTENSITY_HIGH)
 
 @StringRes
 private fun strengthName(intensity: Int): Int = when (intensity) {
@@ -75,7 +75,7 @@ private fun intensityState(kind: VibrationKind): Int {
 }
 
 /** Writes a strength; touch off also clears haptic feedback, and on sets it again (SPEC §3.4.1). */
-private fun setIntensity(app: SettingsApplication, kind: VibrationKind, intensity: Int) {
+internal fun setIntensity(app: SettingsApplication, kind: VibrationKind, intensity: Int) {
     val resolver = app.contentResolver
     Settings.System.putInt(resolver, kind.key, intensity)
     if (kind == VibrationKind.TOUCH) Settings.System.putInt(resolver, SettingKeys.TOUCH_FEEDBACK_ENABLED, if (intensity == SettingKeys.INTENSITY_OFF) 0 else 1)

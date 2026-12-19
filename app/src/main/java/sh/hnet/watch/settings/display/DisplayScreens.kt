@@ -212,4 +212,4 @@ fun FontSizeScreen() {
 @StringRes
 private val FONT_NAMES = listOf(R.string.font_small, R.string.font_default, R.string.font_medium, R.string.font_large, R.string.font_larger, R.string.font_largest)
 
-private const val DEFAULT_TIMEOUT = 15_000
+internal const val DEFAULT_TIMEOUT = 15_000

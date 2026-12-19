@@ -426,5 +426,12 @@
                 android:name="android.service.trust.trustagent"
                 android:resource="@xml/trust_agent" />
         </service>
+        <!-- The watch's options for the phone link's bridge (bridge LOGIKA-5): read and written here, where their
+             screens are; the bridge passes them to the phone. Signature permission: the SecondOS apps only. -->
+        <provider
+            android:name=".options.OptionsProvider"
+            android:authorities="sh.hnet.watch.settings.options"
+            android:exported="true"
+            android:permission="sh.hnet.watch.permission.OPTIONS" />
     </application>
 </manifest>

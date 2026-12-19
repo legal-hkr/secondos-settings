@@ -3,6 +3,7 @@ package sh.hnet.watch.settings.system
 import android.app.timedetector.TimeDetector
 import android.app.timezonedetector.TimeZoneDetector
 import android.app.usage.StorageStatsManager
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -75,6 +76,20 @@ class PlatformControl(private val context: Context) {
     } catch (_: PackageManager.NameNotFoundException) {
         packageName
     }
+
+    /**
+     * The watch's Bluetooth name and address from the adapter itself (`LOCAL_MAC_ADDRESS` gives the real address):
+     * for a reader that needs nothing else of Bluetooth – [BluetoothControl] opens the audio profiles and keeps them.
+     */
+    fun bluetoothName(): String? = context.getSystemService(BluetoothManager::class.java)?.adapter?.name
+
+    fun bluetoothAddress(): String? = context.getSystemService(BluetoothManager::class.java)?.adapter?.address
+
+    /**
+     * The system's first language as Android has it now (`LocalePicker`, hidden): an app's own resources follow a
+     * change only a moment later, on its main thread (review: read right after a change, they still said the old one).
+     */
+    fun language(): Locale = LocalePicker.getLocales()[0]
 
     /** The system's languages, as AOSP's Settings sets them (`LocalePicker`, hidden; `CHANGE_CONFIGURATION`): every app follows. */
     fun setLanguage(locale: Locale) {

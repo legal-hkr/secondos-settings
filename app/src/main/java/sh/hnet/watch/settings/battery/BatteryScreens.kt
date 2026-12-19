@@ -204,7 +204,8 @@ private fun LevelGraph(points: List<LevelPoint>, current: Int?, now: Long, modif
     }
 }
 
-private val TRIGGER_LEVELS = listOf(0, 5, 10, 15, 20)
+/** Battery saver's automatic levels (SPEC §3.6): never, at 5–20%. */
+internal val TRIGGER_LEVELS = listOf(0, 5, 10, 15, 20)
 
 /** Battery saver (SPEC §3.6): the switch, the automatic level, off once charged. */
 @Composable
