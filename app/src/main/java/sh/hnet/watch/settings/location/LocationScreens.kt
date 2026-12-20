@@ -30,6 +30,7 @@ import sh.hnet.watch.settings.system.LocationControl
 import sh.hnet.watch.settings.system.PermissionControl
 import sh.hnet.watch.settings.ui.AppIcon
 import sh.hnet.watch.settings.ui.NavRow
+import sh.hnet.watch.settings.ui.SectionHeader
 import sh.hnet.watch.settings.ui.SettingsList
 import sh.hnet.watch.settings.ui.StaticLine
 import sh.hnet.watch.settings.ui.SwitchRow
@@ -70,7 +71,7 @@ fun LocationScreen(app: SettingsApplication, go: (Route) -> Unit) {
     }
     SettingsList(stringResource(R.string.title_location)) { spec ->
         item { SwitchRow(stringResource(R.string.title_location), enabled, app.locationState::setEnabled, spec, value = stringResource(R.string.label_gps)) }
-        item { StaticLine(stringResource(R.string.label_recent), spec) }
+        item { SectionHeader(stringResource(R.string.label_recent), spec) }
         val uses = recent
         if (uses != null && uses.isEmpty()) item { StaticLine(stringResource(R.string.value_none), spec) }
         items(uses.orEmpty(), key = { "recent:" + it.app.packageName }) { use ->
@@ -84,7 +85,7 @@ fun LocationScreen(app: SettingsApplication, go: (Route) -> Unit) {
                 iconContent = { AppIcon(use.app.packageName) { app.apps.icon(use.app.packageName) } },
             )
         }
-        item { StaticLine(stringResource(R.string.label_access), spec) }
+        item { SectionHeader(stringResource(R.string.label_access), spec) }
         appRows(app, access, go, spec)
     }
 }

@@ -45,6 +45,7 @@ import sh.hnet.watch.settings.ui.AskDialog
 import sh.hnet.watch.settings.ui.CheckRow
 import sh.hnet.watch.settings.ui.NavRow
 import sh.hnet.watch.settings.ui.RadioRow
+import sh.hnet.watch.settings.ui.SectionHeader
 import sh.hnet.watch.settings.ui.SettingsList
 import sh.hnet.watch.settings.ui.SplitSwitchRow
 import sh.hnet.watch.settings.ui.StaticLine
@@ -363,7 +364,7 @@ fun AppNotificationScreen(app: SettingsApplication, packageName: String) {
     SettingsList(current.app.label) { spec ->
         item { SwitchRow(stringResource(R.string.label_notifications), current.on, { on -> change { app.notifications.setAppOn(packageName, current.app.uid, on) } }, spec) }
         if (current.on) {
-            item { StaticLine(stringResource(R.string.label_categories), spec) }
+            item { SectionHeader(stringResource(R.string.label_categories), spec) }
             items(current.channels, key = { it.id }) { channel ->
                 SwitchRow(channel.name, channel.on, { on -> change { app.notifications.setChannelOn(packageName, current.app.uid, channel.id, on) } }, spec, labelLines = 2)
             }

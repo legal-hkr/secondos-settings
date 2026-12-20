@@ -38,6 +38,7 @@ import androidx.wear.compose.material3.ConfirmationDialog
 import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
@@ -199,6 +200,16 @@ fun TransformingLazyColumnItemScope.SwitchRow(
         secondaryLabel = value?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         label = { Text(label, maxLines = labelLines, overflow = TextOverflow.Ellipsis) },
     )
+}
+
+/**
+ * A section's title within a list ("Ostatnio", "Dostęp", "Kategorie"): Wear M3's `ListSubHeader` – at the start of
+ * the line, in a title's type. Owner, 20 Dec 2026: written as static lines, "Ostatnio", "Brak" and "Dostęp" stood
+ * under each other looking alike, and nobody could tell the titles from what they said.
+ */
+@Composable
+fun TransformingLazyColumnItemScope.SectionHeader(text: String, spec: TransformationSpec) {
+    ListSubHeader(modifier = Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) { Text(text) }
 }
 
 /** A static line in a list ("Wyszukiwanie…", a state): `bodySmall` in `onSurfaceVariant` (SPEC §2.1). */
