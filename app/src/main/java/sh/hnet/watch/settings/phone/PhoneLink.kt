@@ -36,6 +36,8 @@ data class PhoneState(
     val notificationsFromPhone: Boolean = true,
     val mediaFromPhone: Boolean = true,
     val zoneFromPhone: Boolean = true,
+    /** "Dane o zdrowiu": what the watch measured goes to the phone, when the phone asks for it. */
+    val healthToPhone: Boolean = true,
 )
 
 /** Settings' side of the bridge's [LinkContract]: its state as a flow, its actions. */
@@ -82,6 +84,7 @@ class PhoneLink(private val context: Context, private val scope: CoroutineScope)
             notificationsFromPhone = b.getBoolean(LinkContract.FLAG_NOTIFICATIONS, true),
             mediaFromPhone = b.getBoolean(LinkContract.FLAG_MEDIA, true),
             zoneFromPhone = b.getBoolean(LinkContract.FLAG_ZONE, true),
+            healthToPhone = b.getBoolean(LinkContract.FLAG_HEALTH, true),
         )
     }
 

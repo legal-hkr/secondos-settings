@@ -130,7 +130,7 @@ fun PhoneScreen(app: SettingsApplication, go: (Route) -> Unit) {
             item { SwitchRow(stringResource(R.string.phone_notifications), state.notificationsFromPhone, { app.phone.setFlag(LinkContract.FLAG_NOTIFICATIONS, it) }, spec, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_media), state.mediaFromPhone, { app.phone.setFlag(LinkContract.FLAG_MEDIA, it) }, spec, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_time), state.timeFromPhone, { app.phone.setFlag(LinkContract.FLAG_TIME, it) }, spec, labelLines = 2) }
-            item { SwitchRow(stringResource(R.string.phone_health), false, {}, spec, value = stringResource(R.string.value_later), enabled = false, labelLines = 2) }
+            item { SwitchRow(stringResource(R.string.phone_health), state.healthToPhone, { app.phone.setFlag(LinkContract.FLAG_HEALTH, it) }, spec, labelLines = 2) }
         }
     }
     AskDialog(
