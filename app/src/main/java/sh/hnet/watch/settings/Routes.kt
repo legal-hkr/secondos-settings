@@ -104,6 +104,8 @@ fun destinationFor(action: String?, developerEnabled: Boolean, packageName: Stri
     "android.settings.APP_NOTIFICATION_SETTINGS", "android.settings.CHANNEL_NOTIFICATION_SETTINGS" ->
         Destination.Screen(packageName?.let(Route::AppNotification) ?: Route.AppNotifications)
     "android.settings.DEVICE_INFO_SETTINGS" -> Destination.Screen(Route.About)
+    // The watch's own: the health app's "Telefon" row opens the page with the switch it tells of
+    PHONE_ACTION -> Destination.Screen(Route.Phone)
     "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" -> Destination.Screen(if (developerEnabled) Route.Developer else Route.Main)
     "android.settings.INPUT_METHOD_SETTINGS" -> Destination.KeyboardOptions
     "android.settings.LOCATION_SOURCE_SETTINGS" -> Destination.Screen(Route.Location)
@@ -196,3 +198,6 @@ const val BATTERY_SAVER_SCHEDULE_ACTION = "com.android.settings.BATTERY_SAVER_SC
  * A Do not disturb schedule's page, by the action AOSP's own schedule page had, with the rule's id (`NotificationManager.EXTRA_AUTOMATIC_RULE_ID`). Settings' schedules are Android's own rules (system uid, LOGIKA-3 §0), so on the watch only Settings itself lists them and nothing else opens it today.
  */
 const val ZEN_SCHEDULE_ACTION = "android.settings.ZEN_MODE_SCHEDULE_RULE_SETTINGS"
+
+/** Opens the page "Telefon": for the watch's other apps (the health app's row of what was sent to the phone). */
+const val PHONE_ACTION = "sh.hnet.watch.settings.action.PHONE"

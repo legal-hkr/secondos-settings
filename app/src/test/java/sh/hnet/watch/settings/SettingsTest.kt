@@ -19,6 +19,8 @@ class SettingsTest {
         assertEquals(Destination.Screen(Route.Wifi), destinationFor("android.settings.WIFI_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Wifi), destinationFor("android.settings.WIRELESS_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Bluetooth), destinationFor("android.settings.BLUETOOTH_SETTINGS", false))
+        // The watch's own action for the page "Telefon" (the health app's row)
+        assertEquals(Destination.Screen(Route.Phone), destinationFor("sh.hnet.watch.settings.action.PHONE", false))
         assertEquals(Destination.Screen(Route.About), destinationFor("android.settings.DEVICE_INFO_SETTINGS", false))
         assertEquals(Destination.KeyboardOptions, destinationFor("android.settings.INPUT_METHOD_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Main), destinationFor("android.settings.APPLICATION_DEVELOPMENT_SETTINGS", false))

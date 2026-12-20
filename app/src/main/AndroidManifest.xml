@@ -205,6 +205,8 @@
                 <!-- A Do not disturb schedule's page, by AOSP's action for it -->
                 <action android:name="android.settings.ZEN_MODE_SCHEDULE_RULE_SETTINGS" />
                 <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
+                <!-- The watch's own: the page "Telefon" (the health app's row opens it) -->
+                <action android:name="sh.hnet.watch.settings.action.PHONE" />
                 <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
                 <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
                 <!-- Stage 3 (LOGIKA-3 §9) -->
