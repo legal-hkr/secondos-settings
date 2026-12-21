@@ -106,6 +106,8 @@ fun destinationFor(action: String?, developerEnabled: Boolean, packageName: Stri
     "android.settings.DEVICE_INFO_SETTINGS" -> Destination.Screen(Route.About)
     // The watch's own: the health app's "Telefon" row opens the page with the switch it tells of
     PHONE_ACTION -> Destination.Screen(Route.Phone)
+    // The watch's own: the launcher's brightness button, with automatic brightness, opens the page with its switch
+    BRIGHTNESS_ACTION -> Destination.Screen(Route.Brightness)
     "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" -> Destination.Screen(if (developerEnabled) Route.Developer else Route.Main)
     "android.settings.INPUT_METHOD_SETTINGS" -> Destination.KeyboardOptions
     "android.settings.LOCATION_SOURCE_SETTINGS" -> Destination.Screen(Route.Location)
@@ -201,3 +203,9 @@ const val ZEN_SCHEDULE_ACTION = "android.settings.ZEN_MODE_SCHEDULE_RULE_SETTING
 
 /** Opens the page "Telefon": for the watch's other apps (the health app's row of what was sent to the phone). */
 const val PHONE_ACTION = "sh.hnet.watch.settings.action.PHONE"
+
+/**
+ * Opens the page "Jasność": for the launcher's quick settings, whose brightness button has no level to set while
+ * brightness is automatic and leads to the switch instead.
+ */
+const val BRIGHTNESS_ACTION = "sh.hnet.watch.settings.action.BRIGHTNESS"

@@ -207,6 +207,8 @@
                 <action android:name="android.settings.DEVICE_INFO_SETTINGS" />
                 <!-- The watch's own: the page "Telefon" (the health app's row opens it) -->
                 <action android:name="sh.hnet.watch.settings.action.PHONE" />
+                <!-- The watch's own: the page "Jasność" (the launcher's brightness button opens it while brightness is automatic) -->
+                <action android:name="sh.hnet.watch.settings.action.BRIGHTNESS" />
                 <action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" />
                 <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
                 <!-- Stage 3 (LOGIKA-3 §9) -->
