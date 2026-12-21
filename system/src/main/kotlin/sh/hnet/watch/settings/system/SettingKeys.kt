@@ -14,9 +14,6 @@ object SettingKeys {
      */
     const val ALWAYS_ON = Settings.Secure.DOZE_ALWAYS_ON
 
-    /** Automatic brightness's adjustment, −1 to 1 (`System`; `DisplayPowerController` follows it). */
-    const val AUTO_BRIGHTNESS_ADJUSTMENT = Settings.System.SCREEN_AUTO_BRIGHTNESS_ADJ
-
     /** Vibration strengths (`System`) and their values (`Vibrator.VIBRATION_INTENSITY_*`: off, low, medium, high). */
     const val NOTIFICATION_VIBRATION = Settings.System.NOTIFICATION_VIBRATION_INTENSITY
     const val TOUCH_VIBRATION = Settings.System.HAPTIC_FEEDBACK_INTENSITY

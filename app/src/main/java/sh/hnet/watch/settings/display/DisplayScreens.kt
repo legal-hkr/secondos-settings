@@ -45,8 +45,11 @@ fun brightnessCurve(): BrightnessCurve {
     return BrightnessCurve(integer("config_screenBrightnessSettingMinimum", 10), integer("config_screenBrightnessSettingMaximum", 255))
 }
 
-/** The display's brightness setting as the main list and Display show it: automatic, or the percentage of the steps. */
-data class BrightnessState(val automatic: Boolean, val step: Int, val adjustmentStep: Int)
+/**
+ * The display's brightness setting as the main list and Display show it: automatic, or the percentage of the steps.
+ * [step] is the screen's level in either mode: Android keeps the setting at what automatic brightness last chose.
+ */
+data class BrightnessState(val automatic: Boolean, val step: Int)
 
 @Composable
 fun brightnessState(): BrightnessState {
@@ -56,12 +59,10 @@ fun brightnessState(): BrightnessState {
     val state by settingState(
         Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
         Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
-        Settings.System.getUriFor(SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT),
     ) {
         BrightnessState(
             automatic = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
             step = curve.step(Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, 255)),
-            adjustmentStep = BrightnessCurve.adjustmentStep(Settings.System.getFloat(resolver, SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT, 0f)),
         )
     }
     return state
@@ -127,18 +128,23 @@ fun BrightnessScreen(go: (Route) -> Unit) {
             }, spec)
         }
         item {
+            // Automatic brightness is the watch's curve as it is (owner, 21 Dec 2026): the level is then only told
             NavRow(
                 stringResource(R.string.label_level),
                 spec,
                 onClick = { go(Route.BrightnessLevel) },
-                value = if (state.automatic) BrightnessCurve.offsetText(state.adjustmentStep) else percent(state.step / BRIGHTNESS_STEPS.toDouble()),
+                value = percent(state.step / BRIGHTNESS_STEPS.toDouble()),
+                enabled = !state.automatic,
             )
         }
     }
 }
 
 /**
- * The level (SPEC §3.3): the launcher's stepper. Manual: the percentage on the brightness curve. Automatic: the same steps move Android's adjustment, shown as "−4" … "+5" (the launcher's quick setting follows the same rule).
+ * The level (SPEC §3.3): the launcher's stepper, the percentage on the brightness curve. Manual brightness's only: a
+ * level written while brightness is automatic would be taken by Android as a correction of its curve
+ * (DisplayPowerController's "user data point"), and automatic brightness is to be the curve as it is – should the mode
+ * turn automatic while this is open (the phone can switch it), the steps do nothing.
  */
 @Composable
 fun BrightnessLevelScreen() {
@@ -147,17 +153,15 @@ fun BrightnessLevelScreen() {
     val state = brightnessState()
     val resolver = context.contentResolver
     // The step is the screen's own while it is open (the crown is faster than the setting's observer, as the launcher)
-    var step by remember(state.automatic) { mutableIntStateOf(if (state.automatic) state.adjustmentStep else state.step) }
+    var step by remember(state.automatic) { mutableIntStateOf(state.step) }
     StepperScreen(
         title = stringResource(R.string.title_brightness),
         step = step,
         steps = 1..BRIGHTNESS_STEPS,
-        value = if (state.automatic) BrightnessCurve.offsetText(step) else percent(step / BRIGHTNESS_STEPS.toDouble()),
+        value = percent(step / BRIGHTNESS_STEPS.toDouble()),
         onStep = { next ->
-            step = next
-            if (state.automatic) {
-                Settings.System.putFloat(resolver, SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT, BrightnessCurve.adjustment(next))
-            } else {
+            if (!state.automatic) {
+                step = next
                 Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, curve.value(next))
             }
         },

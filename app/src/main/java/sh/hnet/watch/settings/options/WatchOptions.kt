@@ -13,7 +13,6 @@ import sh.hnet.watch.settings.SettingsApplication
 import sh.hnet.watch.settings.battery.TRIGGER_LEVELS
 import sh.hnet.watch.settings.bluetooth.cleanName
 import sh.hnet.watch.settings.display.BRIGHTNESS_STEPS
-import sh.hnet.watch.settings.display.BrightnessCurve
 import sh.hnet.watch.settings.display.DEFAULT_TIMEOUT
 import sh.hnet.watch.settings.display.FONT_SCALES
 import sh.hnet.watch.settings.display.TIMEOUTS
@@ -72,12 +71,9 @@ class WatchOptions(private val app: SettingsApplication) {
     fun all(): List<Option> = buildList {
         // Display (SPEC §3.3)
         add(Option(OptionsContract.BRIGHTNESS_AUTO, bool = automaticBrightness))
-        val step = if (automaticBrightness) {
-            BrightnessCurve.adjustmentStep(Settings.System.getFloat(resolver, SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT, 0f))
-        } else {
-            curve.step(Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, 255))
-        }
-        add(Option(OptionsContract.BRIGHTNESS, number = step.toLong(), numbers = (1..BRIGHTNESS_STEPS).map { it.toLong() }))
+        // The level is manual brightness's: with automatic brightness it is what that last chose, told and not taken
+        val step = curve.step(Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, 255))
+        add(Option(OptionsContract.BRIGHTNESS, number = step.toLong(), numbers = (1..BRIGHTNESS_STEPS).map { it.toLong() }, writable = !automaticBrightness))
         add(Option(OptionsContract.TIMEOUT, number = Settings.System.getInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT, DEFAULT_TIMEOUT).toLong(), numbers = TIMEOUTS.map { it.toLong() }))
         add(Option(OptionsContract.FONT_SIZE, number = fontStep(Settings.System.getFloat(resolver, Settings.System.FONT_SCALE, 1f)).toLong(), numbers = FONT_SCALES.indices.map { it.toLong() }))
         add(Option(OptionsContract.ALWAYS_ON, bool = Settings.Secure.getInt(resolver, SettingKeys.ALWAYS_ON, 0) == 1))
@@ -126,12 +122,9 @@ class WatchOptions(private val app: SettingsApplication) {
         when (key) {
             OptionsContract.BRIGHTNESS_AUTO -> Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, if (bool ?: return false) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
             OptionsContract.BRIGHTNESS -> {
-                if (step == null || step !in 1..BRIGHTNESS_STEPS) return false
-                if (automaticBrightness) {
-                    Settings.System.putFloat(resolver, SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT, BrightnessCurve.adjustment(step))
-                } else {
-                    Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, curve.value(step))
-                }
+                // Not with automatic brightness: Android would take the level as a correction of its curve
+                if (step == null || step !in 1..BRIGHTNESS_STEPS || automaticBrightness) return false
+                Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, curve.value(step))
             }
             OptionsContract.ALWAYS_ON -> Settings.Secure.putInt(resolver, SettingKeys.ALWAYS_ON, if (bool ?: return false) 1 else 0)
             OptionsContract.TIMEOUT -> Settings.System.putInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT, step?.takeIf { it in TIMEOUTS } ?: return false)
@@ -157,7 +150,6 @@ class WatchOptions(private val app: SettingsApplication) {
     val uris: List<Uri> = listOf(
         Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
         Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
-        Settings.System.getUriFor(SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT),
         Settings.System.getUriFor(Settings.System.SCREEN_OFF_TIMEOUT),
         Settings.System.getUriFor(Settings.System.FONT_SCALE),
         Settings.Secure.getUriFor(SettingKeys.ALWAYS_ON),

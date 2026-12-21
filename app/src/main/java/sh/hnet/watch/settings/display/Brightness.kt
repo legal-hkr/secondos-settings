@@ -16,7 +16,7 @@ private const val B = 0.28466892f
 private const val C = 0.55991073f
 
 /**
- * The brightness setting's steps (SPEC §3.3): manual brightness on the launcher's curve between the framework's [min] and [max] (`config_screenBrightnessSetting*`); automatic brightness's adjustment, step s giving (s − 5) / 5. Pure.
+ * The brightness setting's steps (SPEC §3.3): manual brightness on the launcher's curve between the framework's [min] and [max] (`config_screenBrightnessSetting*`). Pure.
  */
 class BrightnessCurve(private val min: Int, private val max: Int) {
     /** The setting's value (0–255) as a step, 1..[BRIGHTNESS_STEPS]. */
@@ -34,20 +34,6 @@ class BrightnessCurve(private val min: Int, private val max: Int) {
         val normalized = (value - min).toFloat() / (max - min) * 12f
         val ret = if (normalized <= 1f) sqrt(normalized.coerceAtLeast(0f)) * R else A * ln(normalized - B) + C
         return ret.coerceIn(0f, 1f)
-    }
-
-    companion object {
-        /** Automatic brightness's adjustment (−1..1) as a step: −0.8 is 1, 0 (Android's default) is 5, 1 is 10. */
-        fun adjustmentStep(adjustment: Float): Int = (adjustment * 5 + 5).roundToInt().coerceIn(1, BRIGHTNESS_STEPS)
-
-        fun adjustment(step: Int): Float = (step.coerceIn(1, BRIGHTNESS_STEPS) - 5) / 5f
-
-        /** The offset shown for a step: "−4" … "0" … "+5" (a typographic minus). */
-        fun offsetText(step: Int): String = when (val offset = step - 5) {
-            0 -> "0"
-            in 1..BRIGHTNESS_STEPS -> "+$offset"
-            else -> "−${-offset}"
-        }
     }
 }
 

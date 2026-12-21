@@ -36,19 +36,6 @@ class Stage2Test {
     }
 
     @Test
-    fun `automatic brightness's adjustment by step, and its offset`() {
-        assertEquals(-0.8f, BrightnessCurve.adjustment(1), 1e-6f)
-        assertEquals(0f, BrightnessCurve.adjustment(5), 1e-6f)
-        assertEquals(1f, BrightnessCurve.adjustment(10), 1e-6f)
-        assertEquals(5, BrightnessCurve.adjustmentStep(0f))
-        assertEquals(1, BrightnessCurve.adjustmentStep(-1f))
-        assertEquals(10, BrightnessCurve.adjustmentStep(1f))
-        assertEquals("−4", BrightnessCurve.offsetText(1))
-        assertEquals("0", BrightnessCurve.offsetText(5))
-        assertEquals("+5", BrightnessCurve.offsetText(10))
-    }
-
-    @Test
     fun `font scales, the nearest step`() {
         assertEquals(1, fontStep(1.0f))
         assertEquals(5, fontStep(1.3f))
