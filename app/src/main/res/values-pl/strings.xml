@@ -153,7 +153,6 @@
     <string name="font_largest">Największy</string>
     <string name="label_font_sample">Przykładowy tekst</string>
     <string name="label_always_on">Zawsze włączony ekran</string>
-    <string name="value_later">Wkrótce</string>
     <string name="duration_seconds">%d s</string>
     <string name="duration_minutes">%d min</string>
     <string name="duration_hours">%d godz.</string>

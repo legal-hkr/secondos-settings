@@ -7,6 +7,13 @@ import android.provider.Settings
  * The settings Settings writes whose keys and values Android 11 keeps hidden (LOGIKA-2 §1): their names and values from the framework, checked by the compiler. Privileged apps may write them (`SettingsProvider`).
  */
 object SettingKeys {
+    /**
+     * The always-on screen (`Secure`, 0/1): Android's own setting for it. The launcher's doze dream reads it, with the
+     * default 0; Android's availability flag for it stays off on SecondOS, so SystemUI's always-on display for phones
+     * stays out of it.
+     */
+    const val ALWAYS_ON = Settings.Secure.DOZE_ALWAYS_ON
+
     /** Automatic brightness's adjustment, −1 to 1 (`System`; `DisplayPowerController` follows it). */
     const val AUTO_BRIGHTNESS_ADJUSTMENT = Settings.System.SCREEN_AUTO_BRIGHTNESS_ADJ
 

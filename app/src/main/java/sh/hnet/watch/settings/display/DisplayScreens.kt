@@ -76,7 +76,7 @@ fun brightnessValue(state: BrightnessState): String =
 private fun percent(fraction: Double): String = NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(fraction)
 
 /**
- * Display (SPEC §3.3, S10): brightness, screen timeout, font size, and "Zawsze włączony ekran" disabled until the launcher's ambient mode.
+ * Display (SPEC §3.3, S10): brightness, screen timeout, font size, and "Zawsze włączony ekran" – the launcher's ambient mode.
  */
 @Composable
 fun DisplayScreen(go: (Route) -> Unit) {
@@ -88,11 +88,25 @@ fun DisplayScreen(go: (Route) -> Unit) {
     val fontScale by settingState(Settings.System.getUriFor(Settings.System.FONT_SCALE)) {
         Settings.System.getFloat(context.contentResolver, Settings.System.FONT_SCALE, 1f)
     }
+    val alwaysOn by settingState(Settings.Secure.getUriFor(SettingKeys.ALWAYS_ON)) {
+        Settings.Secure.getInt(context.contentResolver, SettingKeys.ALWAYS_ON, 0) == 1
+    }
     SettingsList(stringResource(R.string.title_display)) { spec ->
+        // The face stays on the screen of a sleeping watch: the launcher's doze dream shows it (its LOGIKA §28–§29). First
+        // on the page, above the brightness (owner)
+        item {
+            SwitchRow(
+                stringResource(R.string.label_always_on),
+                alwaysOn,
+                { Settings.Secure.putInt(context.contentResolver, SettingKeys.ALWAYS_ON, if (it) 1 else 0) },
+                spec,
+                icon = R.drawable.ic_visibility,
+                labelLines = 2,
+            )
+        }
         item { NavRow(stringResource(R.string.title_brightness), spec, onClick = { go(Route.Brightness) }, value = brightnessValueCapital(brightness), icon = R.drawable.ic_brightness_medium) }
         item { NavRow(stringResource(R.string.title_timeout), spec, onClick = { go(Route.Timeout) }, value = timeoutText(timeout), labelLines = 2) }
         item { NavRow(stringResource(R.string.title_font_size), spec, onClick = { go(Route.FontSize) }, value = stringResource(FONT_NAMES[fontStep(fontScale)])) }
-        item { NavRow(stringResource(R.string.label_always_on), spec, onClick = {}, value = stringResource(R.string.value_later), icon = R.drawable.ic_visibility, enabled = false, labelLines = 2) }
     }
 }
 

@@ -80,8 +80,7 @@ class WatchOptions(private val app: SettingsApplication) {
         add(Option(OptionsContract.BRIGHTNESS, number = step.toLong(), numbers = (1..BRIGHTNESS_STEPS).map { it.toLong() }))
         add(Option(OptionsContract.TIMEOUT, number = Settings.System.getInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT, DEFAULT_TIMEOUT).toLong(), numbers = TIMEOUTS.map { it.toLong() }))
         add(Option(OptionsContract.FONT_SIZE, number = fontStep(Settings.System.getFloat(resolver, Settings.System.FONT_SCALE, 1f)).toLong(), numbers = FONT_SCALES.indices.map { it.toLong() }))
-        // Until the launcher has its ambient mode
-        add(Option(OptionsContract.ALWAYS_ON, bool = false, available = false))
+        add(Option(OptionsContract.ALWAYS_ON, bool = Settings.Secure.getInt(resolver, SettingKeys.ALWAYS_ON, 0) == 1))
         // Vibration (SPEC §3.4)
         add(Option(OptionsContract.VIBRATION_NOTIFICATIONS, number = intensity(VibrationKind.NOTIFICATIONS), numbers = strengths.map { it.toLong() }))
         add(Option(OptionsContract.VIBRATION_TOUCH, number = intensity(VibrationKind.TOUCH), numbers = strengths.map { it.toLong() }))
@@ -134,6 +133,7 @@ class WatchOptions(private val app: SettingsApplication) {
                     Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, curve.value(step))
                 }
             }
+            OptionsContract.ALWAYS_ON -> Settings.Secure.putInt(resolver, SettingKeys.ALWAYS_ON, if (bool ?: return false) 1 else 0)
             OptionsContract.TIMEOUT -> Settings.System.putInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT, step?.takeIf { it in TIMEOUTS } ?: return false)
             OptionsContract.FONT_SIZE -> Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, FONT_SCALES.getOrNull(step ?: return false) ?: return false)
             OptionsContract.VIBRATION_NOTIFICATIONS -> setIntensity(app, VibrationKind.NOTIFICATIONS, step?.takeIf { it in strengths } ?: return false)
@@ -160,6 +160,7 @@ class WatchOptions(private val app: SettingsApplication) {
         Settings.System.getUriFor(SettingKeys.AUTO_BRIGHTNESS_ADJUSTMENT),
         Settings.System.getUriFor(Settings.System.SCREEN_OFF_TIMEOUT),
         Settings.System.getUriFor(Settings.System.FONT_SCALE),
+        Settings.Secure.getUriFor(SettingKeys.ALWAYS_ON),
         Settings.System.getUriFor(SettingKeys.NOTIFICATION_VIBRATION),
         Settings.System.getUriFor(SettingKeys.TOUCH_VIBRATION),
         Settings.System.getUriFor(Settings.System.TIME_12_24),
