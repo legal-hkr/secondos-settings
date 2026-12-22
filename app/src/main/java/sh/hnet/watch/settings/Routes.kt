@@ -99,6 +99,7 @@ fun destinationFor(action: String?, developerEnabled: Boolean, packageName: Stri
     "android.settings.DATE_SETTINGS" -> Destination.Screen(Route.DateTime)
     "android.settings.LOCALE_SETTINGS" -> Destination.Screen(Route.Language)
     "android.settings.BATTERY_SAVER_SETTINGS", BATTERY_SAVER_SCHEDULE_ACTION -> Destination.Screen(Route.BatterySaver)
+    "android.intent.action.POWER_USAGE_SUMMARY" -> Destination.Screen(Route.Battery)
     "android.settings.ZEN_MODE_PRIORITY_SETTINGS" -> Destination.Screen(Route.DndExceptions)
     ZEN_SCHEDULE_ACTION -> Destination.Screen(ruleId?.let(Route::DndSchedule) ?: Route.Dnd)
     "android.settings.APP_NOTIFICATION_SETTINGS", "android.settings.CHANNEL_NOTIFICATION_SETTINGS" ->
@@ -161,6 +162,7 @@ val SETTINGS_ACTIONS = listOf(
     "android.settings.USAGE_ACCESS_SETTINGS",
     "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS",
     "android.settings.BATTERY_SAVER_SETTINGS",
+    "android.intent.action.POWER_USAGE_SUMMARY",
     "android.settings.ZEN_MODE_PRIORITY_SETTINGS",
     ZEN_SCHEDULE_ACTION,
     "android.settings.APP_NOTIFICATION_SETTINGS",

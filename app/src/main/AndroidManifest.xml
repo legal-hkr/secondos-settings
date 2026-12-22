@@ -201,6 +201,8 @@
                 <action android:name="android.settings.USAGE_ACCESS_SETTINGS" />
                 <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" />
                 <action android:name="android.settings.BATTERY_SAVER_SETTINGS" />
+                <!-- The battery's page (Intent.ACTION_POWER_USAGE_SUMMARY): a tap on the battery in a watch face's slot -->
+                <action android:name="android.intent.action.POWER_USAGE_SUMMARY" />
                 <action android:name="android.settings.ZEN_MODE_PRIORITY_SETTINGS" />
                 <!-- A Do not disturb schedule's page, by AOSP's action for it -->
                 <action android:name="android.settings.ZEN_MODE_SCHEDULE_RULE_SETTINGS" />

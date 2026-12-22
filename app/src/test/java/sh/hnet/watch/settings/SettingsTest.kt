@@ -30,6 +30,7 @@ class SettingsTest {
         assertEquals(Destination.Screen(Route.Display), destinationFor("android.settings.DISPLAY_SETTINGS", false))
         assertEquals(Destination.Screen(Route.Language), destinationFor("android.settings.LOCALE_SETTINGS", false))
         assertEquals(Destination.Screen(Route.BatterySaver), destinationFor("android.settings.BATTERY_SAVER_SETTINGS", false))
+        assertEquals(Destination.Screen(Route.Battery), destinationFor("android.intent.action.POWER_USAGE_SUMMARY", false))
         assertEquals(Destination.Screen(Route.DndExceptions), destinationFor("android.settings.ZEN_MODE_PRIORITY_SETTINGS", false))
         assertEquals(Destination.Screen(Route.DndSchedule("rule")), destinationFor(ZEN_SCHEDULE_ACTION, false, ruleId = "rule"))
         assertEquals(Destination.Screen(Route.Dnd), destinationFor(ZEN_SCHEDULE_ACTION, false))
