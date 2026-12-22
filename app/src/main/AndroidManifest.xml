@@ -384,12 +384,14 @@
 
         <!--
           The first run (LOGIKA-5a), in place of AOSP's Provision and as it is found: the home screen at priority 1,
-          above the launcher, with the setup wizard's category, until its last step switches it off.
+          above the launcher, with the setup wizard's category, until its last step switches it off. Immersive: no
+          notification is previewed over it.
         -->
         <activity
             android:name=".setup.SetupActivity"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:immersive="true"
             android:launchMode="singleTask">
             <intent-filter android:priority="1">
                 <action android:name="android.intent.action.MAIN" />
