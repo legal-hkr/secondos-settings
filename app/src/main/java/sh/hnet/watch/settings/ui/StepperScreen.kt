@@ -61,7 +61,7 @@ fun StepperScreen(
             .focusable(),
     ) {
         // As the launcher's: the first step shows a sliver, the last a full bar
-        LevelIndicator(value = { (step - steps.first + 1).toFloat() / (steps.last - steps.first + 1) }, modifier = Modifier.align(Alignment.CenterEnd))
+        LevelIndicator(value = { (step - steps.first + 1).toFloat() / (steps.last - steps.first + 1) }, modifier = Modifier.align(Alignment.CenterStart))
         Stepper(
             value = step,
             onValueChange = ::set,
