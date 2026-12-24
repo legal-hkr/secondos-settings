@@ -74,7 +74,7 @@ fun LicensesScreen(go: (Route) -> Unit) {
         items(dependencies, key = { it.id }) { dependency ->
             NavRow(dependency.name, spec, onClick = { go(Route.License(dependency.id)) }, value = dependency.licenseName)
         }
-        if (File(NOTICE).exists()) {
+        if (noticeFiles().isNotEmpty()) {
             item { NavRow(stringResource(R.string.label_aosp), spec, onClick = { go(Route.AospLibraries) }, labelLines = 2) }
         }
     }
@@ -100,13 +100,13 @@ private fun bundledLicense(context: Context, id: String?): String? = when (id) {
     else -> null
 }
 
-/** The Android Open Source Project's libraries, from the system's `NOTICE.xml.gz`, read only when opened (SPEC §3.9). */
+/** The Android Open Source Project's libraries and the system's apps, from the image's `NOTICE.xml.gz` files, read only when opened (SPEC §3.9). */
 @Composable
 fun AospLibrariesScreen(go: (Route) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val collator = remember(locale) { Collator.getInstance(locale) }
     val names by produceState(emptyList<String>()) {
-        value = withContext(Dispatchers.IO) { File(NOTICE).inputStream().use(::noticeLibraries) }.keys.sortedWith(collator)
+        value = withContext(Dispatchers.IO) { noticeFiles().flatMap { it.inputStream().use(::noticeLibraries).keys }.distinct() }.sortedWith(collator)
     }
     SettingsList(stringResource(R.string.label_aosp)) { spec ->
         items(names, key = { it }) { name ->
@@ -121,8 +121,9 @@ fun AospLibraryScreen(name: String) {
     var text by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(name) {
         text = withContext(Dispatchers.IO) {
-            val id = File(NOTICE).inputStream().use(::noticeLibraries)[name] ?: return@withContext null
-            File(NOTICE).inputStream().use { noticeText(it, id) }
+            noticeFiles().firstNotNullOfOrNull { file ->
+                file.inputStream().use(::noticeLibraries)[name]?.let { id -> file.inputStream().use { noticeText(it, id) } }
+            }
         }
     }
     TextScreen(name, text ?: return)
@@ -167,4 +168,5 @@ fun noticeText(input: InputStream, id: String): String? {
 
 private fun noticeParser(input: InputStream): XmlPullParser = Xml.newPullParser().apply { setInput(GZIPInputStream(input).buffered(), null) }
 
-private const val NOTICE = "/system/etc/NOTICE.xml.gz"
+/** The notices the build gathers for each partition of the image (as AOSP's Settings reads them): the keyboard's are in product, SystemUI's in system_ext. */
+private fun noticeFiles(): List<File> = listOf("/system", "/system_ext", "/product").map { File("$it/etc/NOTICE.xml.gz") }.filter { it.exists() }
