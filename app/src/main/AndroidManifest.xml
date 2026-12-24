@@ -16,11 +16,11 @@
         android:name="sh.hnet.watch.settings.permission.WIFI_CONNECT"
         android:protectionLevel="signature" />
 
-    <!-- Wi-Fi: the list, connecting, the saved networks (NETWORK_SETTINGS: platform key; no scan throttling, and scan results without location, WifiPermissionsUtil) -->
     <!-- The phone link: the bridge's state, pairing, forgetting (sh.hnet.watch.bridge, platform key) -->
     <uses-permission android:name="sh.hnet.watch.permission.BRIDGE" />
     <!-- The trust agent keeps the processor up for the 3 s between taking the watch off and locking it. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Wi-Fi: the list, connecting, the saved networks (NETWORK_SETTINGS: platform key; no scan throttling, and scan results without location, WifiPermissionsUtil) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -371,6 +371,20 @@
             android:permission="android.permission.MANAGE_DEBUGGING"
             android:taskAffinity=""
             android:theme="@style/Theme.Settings.Dialog" />
+
+        <!-- The end of the watch's visibility, by the alarm set with it -->
+        <receiver
+            android:name=".bluetooth.VisibilityEndReceiver"
+            android:exported="false" />
+
+        <!-- The watch's name for Bluetooth, which takes it only while on -->
+        <receiver
+            android:name=".bluetooth.BluetoothNameReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The Bluetooth stack's pairing request: a protected broadcast (only the system sends it) -->
         <receiver

@@ -84,7 +84,7 @@ class BluetoothRequestActivity : ComponentActivity() {
                             if (!control.enabled) control.setEnabled(true)
                             scope.launch {
                                 val on = bluetoothOn(app)
-                                if (on && discoverable) control.setDiscoverable(seconds)
+                                if (on && discoverable) app.bluetooth.makeVisible(seconds)
                                 setResult(if (!on) RESULT_CANCELED else if (discoverable) seconds else RESULT_OK)
                                 finish()
                             }

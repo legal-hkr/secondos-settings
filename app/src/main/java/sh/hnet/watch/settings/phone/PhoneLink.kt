@@ -98,6 +98,9 @@ class PhoneLink(private val context: Context, private val scope: CoroutineScope)
 
     fun stopPairing() = act(LinkContract.STOP_PAIRING)
 
+    /** A phone is connecting, or has just connected. */
+    fun pairingUnderWay(): Boolean = state.value.pairing.let { it == LinkContract.PAIRING_CONNECTING || it == LinkContract.PAIRING_CONNECTED }
+
     fun forget() = act(LinkContract.FORGET)
 
     fun setFlag(key: String, value: Boolean) = act(LinkContract.SET_FLAG, key, Bundle().apply { putBoolean(LinkContract.VALUE, value) })

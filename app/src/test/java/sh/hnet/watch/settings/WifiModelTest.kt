@@ -91,6 +91,18 @@ class WifiModelTest {
     }
 
     @Test
+    fun `a name may hold any character, NUL too (review)`() {
+        val list = buildWifiList(
+            scanned = listOf(scanned("abc\u0000def", 2), scanned("abc\u0000", 1), scanned("abc", 3)),
+            saved = emptyList(),
+            link = WifiLink(-1, "abc\u0000", -70, 1, 72, 2412, associated = true),
+            connection = online,
+        )
+        assertEquals(listOf("abc\u0000", "abc", "abc\u0000def"), list.map { it.ssid })
+        assertEquals(3, list.map { it.key }.toSet().size)
+    }
+
+    @Test
     fun bands() {
         assertEquals(Band.GHZ_2_4, bandOf(2437))
         assertEquals(Band.GHZ_5, bandOf(5180))

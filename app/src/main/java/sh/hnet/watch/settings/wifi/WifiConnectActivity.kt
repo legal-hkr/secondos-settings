@@ -22,6 +22,7 @@ class WifiConnectActivity : ComponentActivity() {
             return
         }
         val app = application as SettingsApplication
+        app.platform.hideOverlays(window)
         setContent {
             SettingsTheme {
                 AppScaffold {

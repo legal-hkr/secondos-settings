@@ -15,28 +15,28 @@ data class Connection(val available: Boolean, val validated: Boolean, val portal
  * A network as the list shows it: one row per name and security (two networks with one name and different security are two rows, SPEC §7), the strongest access point's signal (null: not in range), the saved network's id.
  */
 data class WifiEntry(val ssid: String, val security: WifiSecurity, val signal: Int?, val status: WifiStatus, val savedId: Int?) {
-    val key: String get() = keyOf(ssid, security)
+    /** Of a row in a list; the security first: a name may hold any character. */
+    val key: String get() = "${security.name} $ssid"
 }
 
-fun keyOf(ssid: String, security: WifiSecurity): String = "$ssid\u0000${security.name}"
+/** What is one network: a name and its security. Never parsed out of a string: an access point's name is any 32 bytes, NUL among them (review: one such name nearby closed Settings). */
+private data class NetworkKey(val ssid: String, val security: WifiSecurity)
 
 /**
  * The list (SPEC §3.2.1): the connected (or connecting) network first, then saved networks in range, then the others by signal; saved networks out of range only with [withOutOfRange] (the saved list).
  */
 fun buildWifiList(scanned: List<ScannedNetwork>, saved: List<SavedNetwork>, link: WifiLink?, connection: Connection, withOutOfRange: Boolean = false): List<WifiEntry> {
-    val strongest = scanned.groupBy { keyOf(it.ssid, it.security) }.mapValues { (_, aps) -> aps.maxOf { it.signal } }
-    val savedByKey = saved.associateBy { keyOf(it.ssid, it.security) }
-    val linkKey = link?.let { l -> saved.firstOrNull { it.id == l.networkId }?.let { keyOf(it.ssid, it.security) } ?: strongest.keys.firstOrNull { it.startsWith(l.ssid + "\u0000") } }
+    val strongest = scanned.groupBy { NetworkKey(it.ssid, it.security) }.mapValues { (_, aps) -> aps.maxOf { it.signal } }
+    val savedByKey = saved.associateBy { NetworkKey(it.ssid, it.security) }
+    val linkKey = link?.let { l -> saved.firstOrNull { it.id == l.networkId }?.let { NetworkKey(it.ssid, it.security) } ?: strongest.keys.firstOrNull { it.ssid == l.ssid } }
     // The current network is listed even when the last scan missed it
-    val keys = LinkedHashSet<String>().apply {
+    val keys = LinkedHashSet<NetworkKey>().apply {
         linkKey?.let(::add)
         addAll(strongest.keys)
         if (withOutOfRange) addAll(savedByKey.keys)
     }
     val entries = keys.map { key ->
         val savedNetwork = savedByKey[key]
-        val ssid = savedNetwork?.ssid ?: key.substringBefore('\u0000')
-        val security = savedNetwork?.security ?: WifiSecurity.valueOf(key.substringAfter('\u0000'))
         val current = link?.takeIf { key == linkKey }
         val signal = strongest[key] ?: current?.signal
         val status = when {
@@ -46,13 +46,13 @@ fun buildWifiList(scanned: List<ScannedNetwork>, saved: List<SavedNetwork>, link
                 connection.validated || !connection.settled -> WifiStatus.CONNECTED
                 else -> WifiStatus.NO_INTERNET
             }
-            security == WifiSecurity.EAP -> WifiStatus.UNSUPPORTED
+            key.security == WifiSecurity.EAP -> WifiStatus.UNSUPPORTED
             savedNetwork?.wrongPassword == true -> WifiStatus.WRONG_PASSWORD
             savedNetwork != null && signal == null -> WifiStatus.OUT_OF_RANGE
             savedNetwork != null -> WifiStatus.SAVED
             else -> WifiStatus.NEW
         }
-        WifiEntry(ssid, security, signal, status, savedNetwork?.id)
+        WifiEntry(key.ssid, key.security, signal, status, savedNetwork?.id)
     }
     val linked = setOf(WifiStatus.CONNECTED, WifiStatus.NO_INTERNET, WifiStatus.SIGN_IN, WifiStatus.CONNECTING)
     return entries.sortedWith(

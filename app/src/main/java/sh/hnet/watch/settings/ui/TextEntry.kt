@@ -58,7 +58,7 @@ fun Modifier.textEntry(state: TextEntryState, spec: TextEntrySpec, onAction: (St
     this then TextEntryElement(state, spec, null, { onAction(it.toString()) }, state.session) then Modifier.focusRequester(state.focus).focusable()
 
 /**
- * A PIN's typing (SPEC §3.11): as [textEntry], but the digits never become a `String` – [onTyped] gets the editor's own text, to make a credential of and clear – and the typing ends by itself once [complete] says the digits are all there (the fields that check themselves), as with the keyboard's action.
+ * A PIN's typing (SPEC §3.11): as [textEntry], but what is made of the digits never goes through a `String` – [onTyped] gets the editor's own text, to make a credential of and clear – and the typing ends by itself once [complete] says the digits are all there (the fields that check themselves), as with the keyboard's action.
  */
 fun Modifier.pinEntry(state: TextEntryState, spec: TextEntrySpec, complete: (CharSequence) -> Boolean, onTyped: (Editable) -> Unit): Modifier =
     this then TextEntryElement(state, spec, complete, onTyped, state.session) then Modifier.focusRequester(state.focus).focusable()
@@ -246,6 +246,7 @@ private class EntryConnection(
         if (complete(text)) act()
     }
 
+    /** What the keyboard asks for to show the text, a PIN's too: the last digit shows for a moment, as Android's "Show passwords" says. */
     private fun extracted() = ExtractedText().apply {
         text = this@EntryConnection.text.toString()
         startOffset = 0

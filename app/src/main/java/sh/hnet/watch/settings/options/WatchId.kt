@@ -5,7 +5,7 @@ import java.security.MessageDigest
 /**
  * Which watch this is, for what a phone keeps for one watch and not for another – the backup of its settings
  * (bridge LOGIKA-5, owner's D87): a digest of the serial number. The same for this watch whatever is reset or paired
- * again; the number itself stays on the watch, and the digest doesn't give it back. Null for a watch that doesn't
+ * again; the digest doesn't give the number back. Null for a watch that doesn't
  * say its number.
  */
 internal fun watchId(serial: String?): String? {

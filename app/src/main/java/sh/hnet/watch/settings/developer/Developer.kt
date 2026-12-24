@@ -16,9 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.AlertDialog
@@ -209,6 +212,18 @@ fun WirelessPairScreen(app: SettingsApplication, onDone: () -> Unit) {
     var paired by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         onDispose { if (!paired) app.adb.stopPairing() }
+    }
+    // The code is good while it shows: the screen stays on for typing it at the computer, and leaving (the crown) ends the pairing at once, as AOSP's does (review)
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (!paired) {
+            app.adb.stopPairing()
+            onDone()
+        }
     }
     LaunchedEffect(Unit) {
         // Pairing starts once the receiver is there: its code can't come before it (review)

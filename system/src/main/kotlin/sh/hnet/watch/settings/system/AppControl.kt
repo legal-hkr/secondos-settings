@@ -71,9 +71,6 @@ class AppControl(private val context: Context) {
         0L
     }
 
-    /** Every installed package's info, disabled ones too. */
-    fun installed(): List<ApplicationInfo> = packages.getInstalledApplications(PackageManager.MATCH_DISABLED_COMPONENTS)
-
     fun info(packageName: String): ApplicationInfo? = try {
         packages.getApplicationInfo(packageName, PackageManager.MATCH_DISABLED_COMPONENTS)
     } catch (_: PackageManager.NameNotFoundException) {

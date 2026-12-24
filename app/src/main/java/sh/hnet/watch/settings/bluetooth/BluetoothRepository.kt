@@ -1,10 +1,14 @@
 package sh.hnet.watch.settings.bluetooth
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHeadset
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
 import android.provider.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,11 +75,6 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
                 BluetoothAdapter.ACTION_STATE_CHANGED -> {
                     val turning = setOf(BluetoothAdapter.STATE_TURNING_ON, BluetoothAdapter.STATE_TURNING_OFF)
                     if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) in turning || intent.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1) in turning) power.began()
-                    // On again: a name given while it was off
-                    if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) {
-                        pendingName?.let { control.name = it }
-                        pendingName = null
-                    }
                 }
                 BluetoothDevice.ACTION_FOUND -> {
                     val address = BluetoothControl.addressOf(intent)
@@ -134,14 +133,29 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
     }
 
     /**
-     * The watch's name: Android's device name (what About shows) and Bluetooth's (SPEC §3.2.7, §3.9; LOGIKA §5). Bluetooth takes a name only while on: with it off the name waits for it (review).
+     * The watch's name: Android's device name (what About shows) and Bluetooth's (SPEC §3.2.7, §3.9; LOGIKA §5). Bluetooth takes a name only while on: with it off the name waits for it ([BluetoothNameReceiver]).
      */
     fun setName(name: String) {
         Settings.Global.putString(app.contentResolver, Settings.Global.DEVICE_NAME, name)
-        if (control.enabled) control.name = name else pendingName = name
+        if (control.enabled) control.name = name
     }
 
-    private var pendingName: String? = null
+    private val alarms = app.getSystemService(AlarmManager::class.java)
+    private val visibleEnd by lazy { PendingIntent.getBroadcast(app, 0, Intent(app, VisibilityEndReceiver::class.java), PendingIntent.FLAG_IMMUTABLE) }
+
+    /**
+     * Visible to other devices for [seconds]. Android 11 only keeps that time and leaves ending the visibility to its Settings (`btif_core.cc`: "Java will change the SCAN_MODE property after setting timeout"): an alarm, as SettingsLib sets it, so it ends with this app gone too (review: it lasted until Bluetooth was turned off).
+     */
+    fun makeVisible(seconds: Int) {
+        control.setDiscoverable(seconds)
+        alarms.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + seconds * 1000L, VISIBLE_END_WINDOW_MS, visibleEnd)
+    }
+
+    /** Connectable only, as the watch is at all other times. */
+    fun endVisible() {
+        alarms.cancel(visibleEnd)
+        control.setNotDiscoverable()
+    }
 
     /** Discovery starts over with an empty list. */
     fun startDiscovery() {
@@ -156,6 +170,9 @@ class BluetoothRepository(context: Context, val control: BluetoothControl, scope
 
     private companion object {
         const val STOP_MS = 5_000L
+
+        /** How late the visibility may end: exact to the second serves nobody. */
+        const val VISIBLE_END_WINDOW_MS = 10_000L
 
         /** Bluetooth turns on or off within seconds; a change that never began is given up after this. */
         const val SWITCH_TIMEOUT_MS = 20_000L

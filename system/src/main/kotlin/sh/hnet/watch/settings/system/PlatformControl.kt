@@ -132,6 +132,4 @@ class PlatformControl(private val context: Context) {
 
     /** The internal storage's size in bytes. */
     fun storageTotal(): Long = context.getSystemService(StorageStatsManager::class.java).getTotalBytes(StorageManager.UUID_DEFAULT)
-
-    fun storageFree(): Long = context.getSystemService(StorageStatsManager::class.java).getFreeBytes(StorageManager.UUID_DEFAULT)
 }

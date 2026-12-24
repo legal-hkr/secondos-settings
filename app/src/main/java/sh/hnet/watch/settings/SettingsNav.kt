@@ -68,8 +68,8 @@ import sh.hnet.watch.settings.developer.WirelessScreen
 import sh.hnet.watch.settings.main.MainScreen
 import sh.hnet.watch.settings.phone.PairingScreen
 import sh.hnet.watch.settings.phone.PhoneScreen
-import sh.hnet.watch.settings.system.WifiSecurity
 import sh.hnet.watch.settings.wifi.AddNetworkScreen
+import sh.hnet.watch.settings.wifi.NewNetwork
 import sh.hnet.watch.settings.wifi.SavedNetworksScreen
 import sh.hnet.watch.settings.security.LockNotificationsScreen
 import sh.hnet.watch.settings.setup.SetupDateTimeScreen
@@ -104,10 +104,10 @@ fun SettingsNav(
     // The lists Wi-Fi's and the time zone's sub-screens return to: Settings' own, or the first run's step
     val wifiList = if (setup != null) Route.SetupWifi else Route.Wifi
     val zoneScreen = if (setup != null) Route.SetupTimeZone else Route.DateTime
-    // The hidden network form's security: shared by the form and its picker, WPA2/WPA3 for every new form (SPEC §3.2.5)
-    var addSecurity by remember { mutableStateOf(WifiSecurity.PSK) }
+    // The hidden network's form: kept over its security's picker, empty for every new one (SPEC §3.2.5)
+    var newNetwork by remember { mutableStateOf(NewNetwork()) }
     fun go(route: Route) {
-        if (route == Route.WifiAdd) addSecurity = WifiSecurity.PSK
+        if (route == Route.WifiAdd) newNetwork = NewNetwork()
         backStack.add(route)
     }
     fun back() {
@@ -122,8 +122,8 @@ fun SettingsNav(
                 entry<Route.Main> { Root(backStack, it, onFinish) { MainScreen(app, ::go) } }
                 entry<Route.Wifi> { Root(backStack, it, onFinish) { WifiScreen(app, ::go) } }
                 entry<Route.WifiConnect> { route -> Root(backStack, route, onFinish) { WifiConnectScreen(app, route.ssid, route.security, onConnected = { backTo(backStack, wifiList, onFinish) }) } }
-                entry<Route.WifiAdd> { Root(backStack, it, onFinish) { AddNetworkScreen(app, addSecurity, onSecurity = { go(Route.WifiAddSecurity) }, onConnected = { backTo(backStack, wifiList, onFinish) }) } }
-                entry<Route.WifiAddSecurity> { Root(backStack, it, onFinish) { SecurityPickerScreen(addSecurity) { chosen -> addSecurity = chosen; back() } } }
+                entry<Route.WifiAdd> { Root(backStack, it, onFinish) { AddNetworkScreen(app, newNetwork, onSecurity = { go(Route.WifiAddSecurity) }, onConnected = { backTo(backStack, wifiList, onFinish) }) } }
+                entry<Route.WifiAddSecurity> { Root(backStack, it, onFinish) { SecurityPickerScreen(newNetwork.security) { chosen -> newNetwork.security = chosen; back() } } }
                 entry<Route.WifiDetails> { route -> Root(backStack, route, onFinish) { WifiDetailsScreen(app, route.ssid, route.security, onMac = { go(Route.WifiMac(route.ssid, route.security)) }, onForgotten = { back() }) } }
                 entry<Route.WifiMac> { route -> Root(backStack, route, onFinish) { WifiMacScreen(app, route.ssid, route.security) { back() } } }
                 entry<Route.WifiSaved> { Root(backStack, it, onFinish) { SavedNetworksScreen(app, ::go) } }

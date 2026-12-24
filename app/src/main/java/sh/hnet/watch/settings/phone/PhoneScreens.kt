@@ -44,7 +44,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
@@ -126,7 +129,7 @@ fun PhoneScreen(app: SettingsApplication, go: (Route) -> Unit) {
                     )
                 }
             }
-            // The watch's own switches; a stage not built yet shows "Wkrótce" (SPEC §3.3)
+            // The watch's own switches (SPEC §3.3)
             item { SwitchRow(stringResource(R.string.phone_notifications), state.notificationsFromPhone, { app.phone.setFlag(LinkContract.FLAG_NOTIFICATIONS, it) }, spec, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_media), state.mediaFromPhone, { app.phone.setFlag(LinkContract.FLAG_MEDIA, it) }, spec, labelLines = 2) }
             item { SwitchRow(stringResource(R.string.phone_time), state.timeFromPhone, { app.phone.setFlag(LinkContract.FLAG_TIME, it) }, spec, labelLines = 2) }
@@ -206,6 +209,7 @@ private fun lastSeen(context: Context, time: Long): String {
 fun PairingScreen(app: SettingsApplication, onDone: () -> Unit, onWithout: (() -> Unit)? = null) {
     val state by app.phone.state.collectAsStateWithLifecycle()
     val bluetooth by app.bluetooth.state.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var started by remember { mutableStateOf(false) }
     var showTurningOn by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -218,16 +222,25 @@ fun PairingScreen(app: SettingsApplication, onDone: () -> Unit, onWithout: (() -
             app.bluetooth.setEnabled(true)
             delay(500)
             showTurningOn = true
-        } else if (!started) {
+        } else {
             started = true
-            app.phone.startPairing()
         }
     }
-    // The bridge ends pairing when Settings goes quiet: a sign of life while the screen shows
-    LaunchedEffect(started) {
-        while (started) {
-            delay(30_000)
-            app.phone.keepPairing()
+    // Pairing lasts while the screen shows, not once it was left with the crown (review): it ends then, and begins anew on coming back. One under way is left to finish; the bridge ends it by itself when Settings stays quiet
+    LaunchedEffect(started, lifecycle) {
+        if (!started) return@LaunchedEffect
+        var back = false
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (!back || !app.phone.pairingUnderWay()) app.phone.startPairing()
+            back = true
+            try {
+                while (true) {
+                    delay(30_000)
+                    app.phone.keepPairing()
+                }
+            } finally {
+                if (!app.phone.pairingUnderWay()) app.phone.stopPairing()
+            }
         }
     }
     DisposableEffect(Unit) { onDispose { app.phone.stopPairing() } }

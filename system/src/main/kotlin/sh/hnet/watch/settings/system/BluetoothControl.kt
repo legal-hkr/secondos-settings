@@ -19,8 +19,7 @@ enum class BluetoothKind { HEADPHONES, HEART_RATE, SPEAKER, WATCH, PHONE, OTHER 
 /** A device: its address, the name shown (the alias, else its own name), what it is. */
 data class BluetoothItem(val address: String, val name: String, val kind: BluetoothKind)
 
-/** How a pairing asks (SPEC §3.2.8). */
-/** DISPLAY_PASSKEY and DISPLAY_PIN: the watch shows a code the other device types. */
+/** How a pairing asks (SPEC §3.2.8). DISPLAY_PASSKEY and DISPLAY_PIN: the watch shows a code the other device types. */
 enum class PairingVariant { CONFIRM_PASSKEY, CONSENT, PIN, DISPLAY_PASSKEY, DISPLAY_PIN, UNSUPPORTED }
 
 /**
@@ -127,7 +126,7 @@ class BluetoothControl(private val context: Context) {
     /** The device's bond is being made. */
     fun isBonding(address: String): Boolean = device(address)?.bondState == BluetoothDevice.BOND_BONDING
 
-    /** Visible to other devices for [seconds] (hidden API on Android 11: the public way is the dialog Settings draws itself). */
+    /** Visible to other devices (hidden API on Android 11: the public way is the dialog Settings draws itself). [seconds] is only what Android tells others: ending it is the caller's. */
     fun setDiscoverable(seconds: Int) {
         adapter?.setScanMode(BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE, seconds * 1000L)
     }

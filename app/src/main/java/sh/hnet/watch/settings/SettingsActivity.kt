@@ -87,7 +87,7 @@ fun openLauncherOptions(context: Context): Boolean = try {
 }
 
 private const val LAUNCHER_OPTIONS_ACTION = "sh.hnet.watch.launcher.action.OPTIONS"
-private const val LAUNCHER_PACKAGE = "sh.hnet.watch.launcher"
+internal const val LAUNCHER_PACKAGE = "sh.hnet.watch.launcher"
 
 /**
  * The keyboard's options: the settings activity the system's input method declares (`android:settingsActivity`, owner's D8). False when there is none or it can't be opened.

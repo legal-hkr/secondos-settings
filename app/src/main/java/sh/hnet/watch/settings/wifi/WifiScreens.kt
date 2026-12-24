@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -228,14 +229,25 @@ private fun attemptLine(phase: AttemptPhase): Int? = when (phase) {
     else -> null
 }
 
+/** What the hidden network's form holds, its password in memory only (never in the saved state). The navigation keeps it: the security's picker is a screen of its own, and choosing one emptied the form (review). */
+@Stable
+class NewNetwork {
+    var name by mutableStateOf("")
+    var password by mutableStateOf("")
+
+    /** WPA2/WPA3 unless chosen. */
+    var security by mutableStateOf(WifiSecurity.PSK)
+}
+
 /**
  * Adding a hidden network (SPEC §3.2.5): its name (Next goes on to the password), its security, its password when it needs one; "Zapisz" saves it hidden and connects, then as §3.2.2.
  */
 @Composable
-fun AddNetworkScreen(app: SettingsApplication, security: WifiSecurity, onSecurity: () -> Unit, onConnected: () -> Unit) {
+fun AddNetworkScreen(app: SettingsApplication, form: NewNetwork, onSecurity: () -> Unit, onConnected: () -> Unit) {
     val state by app.wifi.state.collectAsStateWithLifecycle()
-    var name by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val name = form.name
+    val password = form.password
+    val security = form.security
     var problem by remember { mutableStateOf<PasswordProblem?>(null) }
     val nameEntry = remember { TextEntryState() }
     val passwordEntry = remember { TextEntryState() }
@@ -243,8 +255,9 @@ fun AddNetworkScreen(app: SettingsApplication, security: WifiSecurity, onSecurit
     val nameValid = name.isNotEmpty() && name.toByteArray().size <= MAX_SSID_BYTES
     val passwordValid = !security.needsPassword || passwordProblem(security, password) == null
     fun save() {
-        if (security.needsPassword) problem = passwordProblem(security, password)
-        if (nameValid && problem == null && state.enabled) attempt.start(security, password.takeIf { security.needsPassword }, hidden = true)
+        // As typed a moment ago: what this drawing of the form read may be older
+        problem = if (security.needsPassword) passwordProblem(security, form.password) else null
+        if (nameValid && problem == null && state.enabled) attempt.start(security, form.password.takeIf { security.needsPassword }, hidden = true)
     }
     val nameHint = stringResource(R.string.hint_network_name)
     val passwordHint = stringResource(R.string.hint_password)
@@ -264,7 +277,7 @@ fun AddNetworkScreen(app: SettingsApplication, security: WifiSecurity, onSecurit
                 entrySpec = TextEntrySpec(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, EditorInfo.IME_ACTION_NEXT, nameHint),
                 initial = name,
                 onAction = {
-                    name = it.trim()
+                    form.name = it.trim()
                     if (security.needsPassword) passwordEntry.open("")
                 },
                 spec = spec,
@@ -281,7 +294,7 @@ fun AddNetworkScreen(app: SettingsApplication, security: WifiSecurity, onSecurit
                     entrySpec = passwordSpec(passwordHint),
                     initial = "",
                     onAction = {
-                        password = it
+                        form.password = it
                         if (attempt.phase == AttemptPhase.WRONG_PASSWORD) attempt.phase = AttemptPhase.IDLE
                         save()
                     },
@@ -324,7 +337,7 @@ private fun securityName(security: WifiSecurity): Int = when (security) {
 }
 
 /**
- * A network's details (SPEC §3.2.6): its state, signal, band and speed, address, MAC choice and automatic joining (each only when known); "Zapomnij" goes back to the list, where the row waits 5 s with "Cofnij".
+ * A network's details (SPEC §3.2.6): its state, signal, band and speed, address, MAC choice and automatic joining (each only when known); "Zapomnij" goes back to the list.
  */
 @Composable
 fun WifiDetailsScreen(app: SettingsApplication, ssid: String, security: WifiSecurity, onMac: () -> Unit, onForgotten: () -> Unit) {

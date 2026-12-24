@@ -13,7 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
@@ -116,6 +119,7 @@ fun BluetoothNewScreen(app: SettingsApplication, onDone: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val control = app.bluetooth.control
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Whether the tapped device's pairing screen came up: after it, that screen tells how the bond ended
     var asked by remember { mutableStateOf(false) }
     fun failedBeforeAsking() {
@@ -143,13 +147,19 @@ fun BluetoothNewScreen(app: SettingsApplication, onDone: () -> Unit) {
         app.bluetooth.startDiscovery()
         onDispose {
             control.cancelDiscovery()
-            control.setNotDiscoverable()
         }
     }
-    LaunchedEffect(Unit) {
-        while (true) {
-            control.setDiscoverable(VISIBLE_S)
-            delay(VISIBLE_S * 1000L)
+    // Visible while the screen is seen, not once it was left with the crown (review); renewed before the alarm that ends it
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                while (true) {
+                    app.bluetooth.makeVisible(VISIBLE_S)
+                    delay((VISIBLE_S - RENEW_BEFORE_S) * 1000L)
+                }
+            } finally {
+                app.bluetooth.endVisible()
+            }
         }
     }
     LaunchedEffect(state.discovering, state.enabled, pairing) {
@@ -251,6 +261,7 @@ fun BluetoothDeviceScreen(app: SettingsApplication, address: String, onGone: () 
 
 private const val MAX_NAME = 30
 private const val VISIBLE_S = 120
+private const val RENEW_BEFORE_S = 15
 
 /** A bond under way within this after the tap, or it never started. */
 private const val BOND_START_MS = 3_000L

@@ -43,6 +43,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sh.hnet.watch.settings.LAUNCHER_PACKAGE
 import sh.hnet.watch.settings.R
 import sh.hnet.watch.settings.Route
 import sh.hnet.watch.settings.SettingsApplication
@@ -90,7 +91,7 @@ fun SystemScreen(app: SettingsApplication, go: (Route) -> Unit) {
         item {
             NavRow(stringResource(R.string.label_power), spec, onClick = {
                 try {
-                    context.startActivity(Intent(POWER_MENU_ACTION))
+                    context.startActivity(Intent(POWER_MENU_ACTION).setPackage(LAUNCHER_PACKAGE))
                 } catch (_: ActivityNotFoundException) {
                     cantOpen = true
                 } catch (_: SecurityException) {
