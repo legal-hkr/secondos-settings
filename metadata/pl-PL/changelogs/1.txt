@@ -1,0 +1,15 @@
+v0.1.0
+
+Pierwsza wersja:
+- Wi-Fi z hasłami, sieciami ukrytymi i zapisanymi oraz Bluetooth z parowaniem
+- Parowanie z aplikacją SecondOS w telefonie
+- Wyświetlacz: jasność ręczna albo automatyczna, zawsze włączony ekran, wygaszanie ekranu i rozmiar tekstu
+- Wibracje, tryb „Nie przeszkadzać” z harmonogramami i wyjątkami oraz powiadomienia poszczególnych aplikacji
+- Bateria: ostatnie 24 godziny, zużycie od ostatniego ładowania i oszczędzanie baterii
+- Aplikacje: pamięć, uprawnienia, dostęp specjalny i odinstalowywanie
+- Lokalizacja i aplikacje, które mają do niej dostęp
+- Blokada ekranu z PIN-em i wybór, co pokazują powiadomienia na zablokowanym zegarku
+- Język, data i godzina, zasilanie i przywracanie ustawień fabrycznych
+- Informacje o zegarku i licencje wszystkich składników systemu
+- Opcje programisty z debugowaniem USB i bezprzewodowym
+- Pierwsze uruchomienie zegarka

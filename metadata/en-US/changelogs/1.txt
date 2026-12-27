@@ -1,0 +1,15 @@
+v0.1.0
+
+First version:
+- Wi-Fi with passwords, hidden and saved networks, and Bluetooth with pairing
+- Pairing with the SecondOS app on a phone
+- Display: manual or automatic brightness, always-on screen, screen timeout and font size
+- Vibration, Do not disturb with schedules and exceptions, and notifications for each app
+- Battery: the last 24 hours, use since the last charge and battery saver
+- Apps: storage, permissions, special access and uninstalling
+- Location, and which apps can use it
+- Screen lock with a PIN, and a choice of what notifications show on a locked watch
+- Language, date and time, power and factory reset
+- About the watch, with the licenses of all system components
+- Developer options with USB and wireless debugging
+- First setup of the watch
